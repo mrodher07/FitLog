@@ -51,6 +51,17 @@ export function useTeclado(): number {
   return alto > 0 ? alto + margen.bottom : 0;
 }
 
+/**
+ * Hasta dónde llega por abajo lo que se puede leer y tocar: encima del teclado si está abierto y,
+ * si no, encima de los botones de Android. Son transparentes, y un texto que pasa por detrás se
+ * mezcla con ellos.
+ */
+export function useBordeDeAbajo(): number {
+  const margen = useSafeAreaInsets();
+  const teclado = useTeclado();
+  return teclado > 0 ? teclado : margen.bottom;
+}
+
 /** De 0 (fuera) a 1 (puesta), y avisa cuando ha terminado de entrar o de salir. */
 function useEntrada(capa: Capa, entra: number, sale: number) {
   const valor = useValor(0);
@@ -240,13 +251,11 @@ export function Pagina({
   children: ReactNode;
 }) {
   const margen = useSafeAreaInsets();
-  const teclado = useTeclado();
+  const abajo = useBordeDeAbajo();
   const [altoDelPie, medirPie] = useAlto();
-  /* Con el teclado abierto la barra del sistema ya va contada en él. */
-  const abajo = teclado > 0 ? 0 : margen.bottom;
-  useHuecoDeAvisos(teclado + (pie ? altoDelPie : abajo));
+  useHuecoDeAvisos(abajo + (pie ? altoDelPie : 0));
   return (
-    <View style={{ flex: 1, paddingTop: margen.top, paddingBottom: teclado }}>
+    <View style={{ flex: 1, paddingTop: margen.top, paddingBottom: abajo }}>
       <View style={estilos.barraDeArriba}>
         <BotonDeIcono icono="volver" dice="Volver" onPress={() => navegacion.cerrarPagina()} />
         <Texto papel="apartado" numberOfLines={1} style={{ flex: 1 }}>{titulo}</Texto>
@@ -254,12 +263,12 @@ export function Pagina({
       </View>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: abajo + 32 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
-      {pie ? <View onLayout={medirPie} style={{ padding: 20, paddingTop: 12, paddingBottom: abajo + 16 }}>{pie}</View> : null}
+      {pie ? <View onLayout={medirPie} style={{ padding: 20, paddingTop: 12, paddingBottom: 16 }}>{pie}</View> : null}
     </View>
   );
 }

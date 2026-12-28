@@ -1,6 +1,6 @@
 /** Cerrar un entreno, y lo que se ve justo después. */
 
-import { Share, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Ejercicio } from '@comun/datos/ejercicios';
 import { duracionEnSegundos, serieCuenta, seriesHechas, volumenDeEjercicio, type Entreno, type RecordBatido } from '@comun/motor/entreno';
@@ -126,13 +126,14 @@ function Hecho({ id, batidos }: { id: string; batidos: RecordBatido[] }) {
   const { width } = useWindowDimensions();
   const { hechos, catalogo, porId } = useFoto();
   const [pie, medirPie] = useAlto();
-  useHuecoDeAvisos(margen.bottom + 16 + pie);
+  useHuecoDeAvisos(pie);
   const e = hechos.find((x) => x.id === id);
   if (!e) return null;
   const suelto = !e.rutinaId;
   return (
-    <View style={{ flex: 1, paddingTop: margen.top + 28, paddingBottom: margen.bottom + 16, justifyContent: 'space-between' }}>
-      <View style={{ gap: 24, flexShrink: 1 }}>
+    <View style={{ flex: 1, paddingTop: margen.top }}>
+      {/* Con tres récords, letra grande y un móvil corto no cabe todo: se desplaza, y el botón no tapa nada. */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 24, paddingTop: 28, paddingBottom: 12 }}>
         <View style={{ paddingHorizontal: 20, gap: 2 }}>
           <Texto papel="pagina" accessibilityRole="header">Entreno hecho</Texto>
           <Texto color="suave" numberOfLines={2}>{nombreCorto(e)}, {duracionLarga(duracionEnSegundos(e))}</Texto>
@@ -140,14 +141,14 @@ function Hecho({ id, batidos }: { id: string; batidos: RecordBatido[] }) {
         <BarraDeVolumen placas={placasDeEntreno(e, porId)} ancho={width} />
         <View style={{ paddingHorizontal: 20 }}><Datos datos={datosDeEntreno(e, catalogo)} /></View>
         {batidos.length > 0 ? (
-          <View style={{ paddingHorizontal: 20, flexShrink: 1 }}>
+          <View style={{ paddingHorizontal: 20 }}>
             <Texto papel="apartado">{batidos.length === 1 ? 'Has batido un récord' : `Has batido ${batidos.length} récords`}</Texto>
             <Records batidos={batidos.slice(0, 3)} />
             {batidos.length > 3 ? <Texto papel="nota" color="suave">Y {contar(batidos.length - 3, 'récord más', 'récords más')}, en Progreso.</Texto> : null}
           </View>
         ) : null}
-      </View>
-      <View onLayout={medirPie} style={{ paddingHorizontal: 20, gap: 10, paddingTop: 16 }}>
+      </ScrollView>
+      <View onLayout={medirPie} style={{ paddingHorizontal: 20, gap: 10, paddingTop: 12, paddingBottom: margen.bottom + 16 }}>
         <Boton texto="Listo" tono="principal" grande onPress={() => navegacion.cerrarPagina()} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Boton
