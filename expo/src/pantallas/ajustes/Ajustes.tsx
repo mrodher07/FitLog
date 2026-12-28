@@ -3,6 +3,7 @@
 import { nativeApplicationVersion } from 'expo-application';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { EJERCICIOS } from '@comun/datos/ejercicios';
 import { entrenosSinCopia } from '@comun/motor/copias';
 import { claveDia, fechaRelativa, type ClaveDia } from '@comun/motor/fechas';
 import { useColores } from '@/diseno/tema';
@@ -34,7 +35,7 @@ function Apartado({ titulo, children }: { titulo: string; children: ReactNode })
 }
 
 function Ajustes() {
-  const { datos, catalogo } = useFoto();
+  const { datos } = useFoto();
   const { ajustes } = datos;
   const sinCopia = entrenosSinCopia(datos.entrenos, ajustes.ultimaCopia);
   return (
@@ -102,8 +103,12 @@ function Ajustes() {
           <Boton texto="Enviarla por otra aplicación" icono="compartir" onPress={() => void enviarCopia()} />
           <Boton texto="Restaurar una copia" icono="copiar" onPress={() => void restaurarCopia()} />
           <Texto papel="nota" color="suave">
-            {cifra(datos.entrenos.length)} entrenos, {cifra(datos.rutinas.length)} rutinas, {cifra(datos.medidas.length)} medidas y {cifra(datos.ejercicios.length)} ejercicios tuyos.
-            El catálogo trae {cifra(catalogo.length)}.
+            {[
+              contar(datos.entrenos.length, 'entreno', 'entrenos', 'ningún entreno'),
+              contar(datos.rutinas.length, 'rutina', 'rutinas', 'ninguna rutina'),
+              contar(datos.medidas.length, 'medida', 'medidas', 'ninguna medida'),
+            ].join(', ')} y {contar(datos.ejercicios.length, 'ejercicio tuyo', 'ejercicios tuyos', 'ningún ejercicio tuyo')}.
+            El catálogo trae {cifra(EJERCICIOS.length)}.
           </Texto>
         </Apartado>
 

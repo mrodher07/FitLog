@@ -136,6 +136,13 @@ jobs:
   probar:
     needs: compilar
     runs-on: ubuntu-24.04
+    # En uno de los últimos Android y en uno de hace años: los permisos para avisar, las alarmas y
+    # el «guardar como» no van igual en los dos.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 29]
+    name: probar (Android ${{ matrix.api == 36 && 16 || 10 }})
     permissions:
       contents: write
     steps:
@@ -163,7 +170,7 @@ jobs:
       - name: Probarla en un Android
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -176,7 +183,7 @@ jobs:
         if: success() || failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: capturas
+          name: capturas-${{ matrix.api }}
           path: capturas
           retention-days: 14
 
@@ -186,9 +193,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd capturas && zip -q ../capturas.zip *)
+          (cd capturas && zip -q ../capturas-${{ matrix.api }}.zip *)
           gh release view capturas >/dev/null 2>&1 || gh release create capturas --draft --title 'Capturas de la prueba' --notes 'Se puede borrar.'
-          gh release upload capturas capturas.zip --clobber
+          gh release upload capturas capturas-${{ matrix.api }}.zip --clobber
 
   publicar:
     needs: [comprobar, probar]

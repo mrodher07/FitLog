@@ -110,7 +110,7 @@ function OtrosDias({ plan }: { plan: Plan | null }) {
         <Fila
           key={`${rutina.id}-${dia.id}`}
           titulo={dia.nombre}
-          nota={`${rutina.nombre} · ${contar(dia.ejercicios.length, 'ejercicio', 'ejercicios')}`}
+          nota={`${rutina.nombre} · ${contar(dia.ejercicios.length, 'ejercicio', 'ejercicios', 'sin ejercicios')}`}
           derecha={<Icono nombre="adelante" color={c.suave} lado={20} />}
           sinLinea={i === dias.length - 1}
           onPress={() => empezarDia(rutina, dia)}

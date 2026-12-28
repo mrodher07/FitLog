@@ -77,7 +77,7 @@ export default function App() {
 
 function Dentro() {
   const { enCurso } = useFoto();
-  const { pestana, paginas } = useSitio();
+  const { pestana } = useSitio();
   const margen = useSafeAreaInsets();
   const version = useVersion(estado.guardarYa, enCurso !== null);
   useAvisoDeDescanso();
@@ -93,10 +93,8 @@ function Dentro() {
     <ContextoDeVersion value={version}>
       <Abajo value={abajo}>
         <Capas>
-          <View style={{ flex: 1 }} importantForAccessibility={paginas.length > 0 ? 'no-hide-descendants' : 'auto'}>
-            <Pestana key={pestana} />
-            <Nav />
-          </View>
+          <Pestana key={pestana} />
+          <Nav />
         </Capas>
         <Avisos abajo={abajo} />
       </Abajo>

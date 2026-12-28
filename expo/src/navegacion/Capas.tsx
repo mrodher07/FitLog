@@ -61,11 +61,12 @@ function useEntrada(capa: Capa, entra: number, sale: number) {
   return valor;
 }
 
-function MarcoDePagina({ capa }: { capa: Capa }) {
+function MarcoDePagina({ capa, tapada }: { capa: Capa; tapada: boolean }) {
   const c = useColores();
   const valor = useEntrada(capa, 220, 150);
   return (
     <Animated.View
+      aria-hidden={tapada}
       pointerEvents={capa.saliendo ? 'none' : 'auto'}
       style={[
         StyleSheet.absoluteFill,
@@ -81,7 +82,7 @@ function MarcoDePagina({ capa }: { capa: Capa }) {
   );
 }
 
-function MarcoDeHoja({ capa }: { capa: Capa }) {
+function MarcoDeHoja({ capa, tapada }: { capa: Capa; tapada: boolean }) {
   const c = useColores();
   const { height } = useWindowDimensions();
   const valor = useEntrada(capa, 260, 180);
@@ -103,7 +104,7 @@ function MarcoDeHoja({ capa }: { capa: Capa }) {
 
   const baja = Animated.add(valor.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }), arrastre);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={capa.saliendo ? 'none' : 'auto'} accessibilityViewIsModal>
+    <View style={StyleSheet.absoluteFill} pointerEvents={capa.saliendo ? 'none' : 'auto'} aria-hidden={tapada}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.velo, opacity: valor }]}>
         <Pressable
           accessibilityLabel="Cerrar"
@@ -138,11 +139,15 @@ export function Capas({ children }: { children: ReactNode }) {
     const escucha = BackHandler.addEventListener('hardwareBackPress', () => navegacion.atras());
     return () => escucha.remove();
   }, []);
+  /* Lo que queda detrás se deja de leer en voz alta: quien usa un lector de pantalla tiene que
+     encontrarse sólo con lo que está delante, igual que quien mira. */
+  const puestas = (capas: readonly Capa[]) => capas.some((x) => !x.saliendo);
+  const hayHoja = puestas(hojas);
   return (
     <View style={{ flex: 1 }}>
-      {children}
-      {paginas.map((p) => <MarcoDePagina key={p.clave} capa={p} />)}
-      {hojas.map((h) => <MarcoDeHoja key={h.clave} capa={h} />)}
+      <View style={{ flex: 1 }} aria-hidden={hayHoja || puestas(paginas)}>{children}</View>
+      {paginas.map((p, i) => <MarcoDePagina key={p.clave} capa={p} tapada={hayHoja || puestas(paginas.slice(i + 1))} />)}
+      {hojas.map((h, i) => <MarcoDeHoja key={h.clave} capa={h} tapada={puestas(hojas.slice(i + 1))} />)}
     </View>
   );
 }
