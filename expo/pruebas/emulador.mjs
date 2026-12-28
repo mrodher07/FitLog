@@ -124,6 +124,8 @@ async function abrir() {
   shell(`am force-stop ${APP}`);
   return Number(/TotalTime: (\d+)/.exec(shell(`am start -W -n ${APP}/.MainActivity`))?.[1]);
 }
+/** Si está el teclado abierto. No todas las versiones de Android lo cuentan. */
+const hayTeclado = () => shell('dumpsys input_method').includes('mInputShown=true');
 const delante = () => /(?:topResumedActivity|mResumedActivity).*? (\S+)\/\S+/.exec(shell('dumpsys activity activities'))?.[1] ?? '';
 
 /** Los entrenos que hay guardados ahora mismo en el teléfono, leídos del archivo. */
@@ -346,6 +348,10 @@ await paso('El teclado no tapa lo que se escribe', async () => {
   await tocar('Ejercicios');
   await escribir('cinta');
   foto('buscar');
+  const seSabe = hayTeclado();
+  await tocar(/^Cinta de correr/);
+  foto('ficha-desde-la-busqueda');
+  if (seSabe) exigir(!hayTeclado(), 'El teclado de la búsqueda se queda encima de la ficha');
   await tecla(ATRAS);
   await tocar('Crear un ejercicio');
   await escribir('Prueba');
@@ -353,6 +359,7 @@ await paso('El teclado no tapa lo que se escribe', async () => {
   await esperar('Crear');
   await tecla(ATRAS);
   await tecla(ATRAS);
+  return seSabe ? undefined : 'aunque este Android no dice si el teclado está abierto';
 });
 
 let copia = '';

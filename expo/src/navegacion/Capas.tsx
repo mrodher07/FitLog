@@ -135,11 +135,16 @@ function MarcoDeHoja({ capa, tapada }: { capa: Capa; tapada: boolean }) {
 }
 
 export function Capas({ children }: { children: ReactNode }) {
-  const { paginas, hojas } = useSitio();
+  const { pestana, paginas, hojas } = useSitio();
   useEffect(() => {
     const escucha = BackHandler.addEventListener('hardwareBackPress', () => navegacion.atras());
     return () => escucha.remove();
   }, []);
+  /* Cambiar de sitio cierra el teclado. Android no lo hace por su cuenta mientras el campo siga
+     debajo: al abrir un ejercicio desde la búsqueda, la ficha saldría con media pantalla tapada. */
+  const abierto = [pestana, ...[...paginas, ...hojas].filter((x) => !x.saliendo).map((x) => x.clave)].join(' ');
+  useEffect(() => Keyboard.dismiss(), [abierto]);
+
   /* Lo que queda detrás se deja de leer en voz alta: quien usa un lector de pantalla tiene que
      encontrarse sólo con lo que está delante, igual que quien mira. */
   const puestas = (capas: readonly Capa[]) => capas.some((x) => !x.saliendo);
