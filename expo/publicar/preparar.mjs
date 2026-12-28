@@ -27,7 +27,10 @@ const { values: opciones } = parseArgs({ options: { numero: { type: 'string' }, 
 
 const leer = () => JSON.parse(readFileSync(CONFIGURACION, 'utf8'));
 const guardar = (configuracion) => writeFileSync(CONFIGURACION, `${JSON.stringify(configuracion, null, 2)}\n`);
-const eas = (...orden) => execFileSync('npx', ['--yes', EAS, ...orden], { cwd: CARPETA, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+/** Al pegarlo desde el móvil es fácil que se cuele detrás un salto de línea, y con él no vale. */
+const TOKEN = process.env.EXPO_TOKEN?.trim();
+const eas = (...orden) =>
+  execFileSync('npx', ['--yes', EAS, ...orden], { cwd: CARPETA, encoding: 'utf8', env: { ...process.env, EXPO_TOKEN: TOKEN }, stdio: ['ignore', 'pipe', 'inherit'] });
 
 /** Crea el proyecto en Expo la primera vez, y las demás lo encuentra por su nombre. */
 function enlazar() {
@@ -44,7 +47,7 @@ function enlazar() {
   return `https://u.expo.dev/${leer().expo.extra.eas.projectId}`;
 }
 
-const servidor = opciones.servidor ?? (process.env.EXPO_TOKEN ? enlazar() : null);
+const servidor = opciones.servidor ?? (TOKEN ? enlazar() : null);
 
 const configuracion = leer();
 if (servidor) configuracion.expo.updates.url = servidor;

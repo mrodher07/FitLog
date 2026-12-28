@@ -177,7 +177,7 @@ jobs:
           disk-size: 4G
           disable-animations: false
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: node expo/pruebas/emulador.mjs flutter.apk salida/fitlog-emulador.apk salida/siguiente salida/rota capturas
+          script: node expo/pruebas/emulador.mjs flutter.apk salida/fitlog-emulador.apk salida capturas
 
       - name: Guardar las capturas
         if: success() || failure()
@@ -252,6 +252,8 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MENSAJE: ${{ github.event.head_commit.message }}
         run: |
+          # Sin el salto de línea que se cuela al pegarlo desde el móvil.
+          EXPO_TOKEN=$(tr -d '[:space:]' <<< "$EXPO_TOKEN")
           npm ci
           node publicar/preparar.mjs
           npx --yes eas-cli@28.5.0 update --channel production --platform android --environment production \
