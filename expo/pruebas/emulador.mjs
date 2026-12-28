@@ -91,9 +91,9 @@ async function tocar(que, tope) {
   await dormir(900);
 }
 
-/** Toca la casilla de texto que haya y escribe en ella. Sin tildes: `input text` no sabe. */
-async function escribir(texto) {
-  const casilla = mirar().findLast((n) => n.clase === 'android.widget.EditText');
+/** Toca una casilla de texto —la que se diga o la última— y escribe. Sin tildes: `input text` no sabe. */
+async function escribir(texto, etiqueta) {
+  const casilla = mirar().findLast((n) => n.clase === 'android.widget.EditText' && (!etiqueta || n.dice === etiqueta));
   exigir(casilla, `No hay dónde escribir «${texto}»`);
   shell(`input tap ${Math.round(casilla.x)} ${Math.round(casilla.y)}`);
   await dormir(1200);
@@ -431,6 +431,24 @@ await paso('Pantalla pequeña', async () => {
   await terminarEntreno();
   shell('wm size reset; wm density reset');
   await dormir(2000);
+});
+
+await paso('Mover un ejercicio con el teclado abierto no mezcla lo escrito', async () => {
+  const primerDia = () => JSON.parse(shell(`cat /data/data/${APP}/files/fitlog/rutinas.json`))[0].dias[0].ejercicios;
+  const [banca, otro] = primerDia();
+  await abrir();
+  await tocar('Rutinas');
+  await tocar(/^Empuje, tirón y pierna/);
+  await tocar(/^Press de banca con barra/);
+  await escribir('99', 'Repeticiones');
+  foto('rutina-con-teclado');
+  /* Sin cerrar antes el teclado, que es lo que haría cualquiera. */
+  await tocar('Bajar');
+  await dormir(1500);
+  foto('rutina-movida');
+  const [primero, segundo] = primerDia();
+  exigir(segundo.ejercicioId === banca.ejercicioId && segundo.reps.includes('99'), `En el segundo puesto hay ${segundo.ejercicioId} con ${segundo.reps}`);
+  exigir(primero.ejercicioId === otro.ejercicioId && primero.reps === otro.reps, `En el primer puesto hay ${primero.ejercicioId} con ${primero.reps}`);
 });
 
 /* Hasta aquí no tendría que haber salido ningún error. A partir de aquí se provoca uno. */
