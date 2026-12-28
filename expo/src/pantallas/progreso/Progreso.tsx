@@ -12,7 +12,7 @@ import {
   volumenDeEntreno,
   volumenPorSemana,
 } from '@comun/motor/entreno';
-import { fechaDeClave, formatoFecha, hoy, lunesDe, sumarDias } from '@comun/motor/fechas';
+import { fechaDeClave, formatoFecha, lunesDe, sumarDias } from '@comun/motor/fechas';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
 import { useFoto } from '@/estado/usar';
@@ -20,6 +20,7 @@ import { cifra, contar, kilos, volumen } from '@/motor/numeros';
 import { Selector, Toque } from '@/piezas/controles';
 import { BarrasTumbadas, Columnas } from '@/piezas/graficos';
 import { Datos } from '@/piezas/pedir';
+import { useHoy } from '@/piezas/tiempo';
 import { abrirFicha } from '../ejercicios/Ficha';
 import { Pantalla } from '../Pantalla';
 import { Cuerpo } from './Cuerpo';
@@ -57,9 +58,9 @@ const enCorto = (kg: number) => (kg >= 10_000 ? `${cifra(kg / 1000, kg % 1000 ==
 
 function Volumen() {
   const { hechos, catalogo } = useFoto();
+  const este = lunesDe(useHoy());
   const { semanas, total, series, cardio, lugares } = useMemo(() => {
     const porSemana = new Map(volumenPorSemana(hechos, lunesDe).map((s) => [s.semana, s]));
-    const este = lunesDe(hoy());
     let mesAntes = -1;
     return {
       semanas: Array.from({ length: SEMANAS }, (_, i) => {
@@ -80,7 +81,7 @@ function Volumen() {
       cardio: resumenDeCardio(hechos, catalogo),
       lugares: entrenosPorLugar(hechos),
     };
-  }, [hechos, catalogo]);
+  }, [hechos, catalogo, este]);
   const v = volumen(total);
   return (
     <View style={{ gap: 32 }}>
@@ -123,8 +124,8 @@ function Volumen() {
 function Grupos() {
   const c = useColores();
   const { hechos, catalogo } = useFoto();
+  const este = lunesDe(useHoy());
   const datos = useMemo(() => {
-    const este = lunesDe(hoy());
     const hace4 = sumarDias(este, -28);
     const deEsta = seriesPorGrupo(hechos.filter((e) => e.fecha >= este), catalogo);
     const deAntes = seriesPorGrupo(hechos.filter((e) => e.fecha >= hace4 && e.fecha < este), catalogo);
@@ -134,7 +135,7 @@ function Grupos() {
       valor: deEsta[g] ?? 0,
       referencia: (deAntes[g] ?? 0) / 4,
     })).sort((a, b) => b.valor - a.valor || b.referencia - a.referencia);
-  }, [hechos, catalogo]);
+  }, [hechos, catalogo, este]);
   if (datos.length === 0) return <Texto color="suave">Nada en las últimas cinco semanas.</Texto>;
   return (
     <View style={{ gap: 18 }}>

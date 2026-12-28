@@ -5,7 +5,7 @@ import { ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { entrenosSinCopia, tocaRecordarCopia } from '@comun/motor/copias';
 import { estaEnCurso } from '@comun/motor/entreno';
-import { formatoFecha, hoy, inicialDelDia, lunesDe, sumarDias } from '@comun/motor/fechas';
+import { formatoFecha, inicialDelDia, lunesDe, sumarDias } from '@comun/motor/fechas';
 import { Icono } from '@/diseno/iconos';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
@@ -22,6 +22,7 @@ import { useHuecoDeAvisos } from '@/piezas/avisos';
 import { Boton, BotonDeIcono, Toque } from '@/piezas/controles';
 import { BarraDeVolumen, DiscoDeFrente, type PlacaDeBarra } from '@/piezas/hierro';
 import { Datos } from '@/piezas/pedir';
+import { useHoy } from '@/piezas/tiempo';
 import { abrirAjustes } from '../ajustes/Ajustes';
 import { guardarCopia } from '../ajustes/copias';
 import { abrirFicha } from '../ejercicios/Ficha';
@@ -43,16 +44,16 @@ export function Semana() {
   useHuecoDeAvisos(enCurso ? abajo : abajo + ALTO_DE_LLAMADA);
   const [atras, setAtras] = useState(0);
   const [todas, setTodas] = useState(false);
-  const deHoy = hoy();
+  const deHoy = useHoy();
   const lunes = sumarDias(lunesDe(deHoy), -7 * atras);
 
   const semana = useMemo(() => semanaDe(hechos, catalogo, porId, lunes), [hechos, catalogo, porId, lunes]);
   /* La semana en curso se compara con la pasada **a estas alturas**, hora incluida. Con la pasada
      entera, de lunes a jueves saldría siempre «menos», que además de desanimar no es verdad. */
   const anterior = useMemo(() => {
-    const hasta = atras === 0 ? new Date(Date.now() - 7 * 86_400_000).toISOString() : null;
+    const hasta = lunes === lunesDe(deHoy) ? new Date(Date.now() - 7 * 86_400_000).toISOString() : null;
     return semanaDe(hasta ? hechos.filter((e) => e.comienzo <= hasta) : hechos, catalogo, porId, sumarDias(lunes, -7));
-  }, [hechos, catalogo, porId, lunes, atras]);
+  }, [hechos, catalogo, porId, lunes, deHoy]);
   const subidas = useMemo(() => subidasDe(semana, hechos), [semana, hechos]);
   const plan = useMemo(() => loQueToca(datos.rutinas, hechos), [datos.rutinas, hechos]);
 

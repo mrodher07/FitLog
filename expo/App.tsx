@@ -24,6 +24,7 @@ import { Rutinas } from '@/pantallas/rutinas/Rutinas';
 import { Semana } from '@/pantallas/semana/Semana';
 import { Avisos, decir } from '@/piezas/avisos';
 import { Boton, guardarLoEscrito } from '@/piezas/controles';
+import { useHoy } from '@/piezas/tiempo';
 import { useVersion } from '@/sistema/actualizaciones';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -87,6 +88,8 @@ function Dentro() {
   const margen = useSafeAreaInsets();
   const version = useVersion(guardarTodo, enCurso !== null);
   useAvisoDeDescanso();
+  /* Con el día nuevo se pinta todo otra vez: lo que era de «hoy» pasa a ser de «ayer». */
+  useHoy();
 
   const { estado: como, aplicar } = version;
   useEffect(() => {
