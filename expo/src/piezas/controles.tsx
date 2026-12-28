@@ -1,6 +1,6 @@
 /** Lo que se toca: botones, fichas, interruptores y campos. */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -193,6 +193,20 @@ export function Interruptor({
   );
 }
 
+/** Lo que hay que hacer para guardar lo que tenga a medias cada campo abierto. */
+const camposAbiertos = new Set<() => void>();
+
+/**
+ * Guarda ya lo que se esté escribiendo.
+ *
+ * Hay que llamarlo antes de mover o quitar lo que se edita. En Android un botón se puede pulsar
+ * sin salir del campo, así que lo escrito se guardaría después, y para entonces en ese puesto ya
+ * hay otra cosa: las repeticiones de un ejercicio acabarían en el de al lado.
+ */
+export function guardarLoEscrito() {
+  for (const guardar of [...camposAbiertos]) guardar();
+}
+
 /**
  * Un campo para escribir. Guarda al salir y no a cada letra; y si se cierra la hoja con el teclado
  * todavía abierto, también: lo escrito, escrito está.
@@ -218,7 +232,18 @@ export function Campo({
   const c = useColores();
   const [texto, setTexto] = useState(valor);
   const sinGuardar = useRef<(() => void) | null>(null);
-  useEffect(() => () => sinGuardar.current?.(), []);
+  const guardar = useCallback(() => {
+    const pendiente = sinGuardar.current;
+    sinGuardar.current = null;
+    pendiente?.();
+  }, []);
+  useEffect(() => {
+    camposAbiertos.add(guardar);
+    return () => {
+      camposAbiertos.delete(guardar);
+      guardar();
+    };
+  }, [guardar]);
   const [enfocado, setEnfocado] = useState(false);
   const [deFuera, setDeFuera] = useState(valor);
   /* Si cambia por otro lado mientras no se está escribiendo, se enseña lo nuevo. */
@@ -244,8 +269,7 @@ export function Campo({
         }}
         onBlur={() => {
           setEnfocado(false);
-          sinGuardar.current?.();
-          sinGuardar.current = null;
+          guardar();
           if (vaciarAlGuardar) setTexto('');
         }}
         style={[

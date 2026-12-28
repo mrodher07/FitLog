@@ -13,7 +13,7 @@ import { kilos } from '@/motor/numeros';
 import { Hoja, Pagina } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
 import { decir } from '@/piezas/avisos';
-import { Boton, BotonDeIcono, Campo, Fila, Toque } from '@/piezas/controles';
+import { Boton, BotonDeIcono, Campo, Fila, guardarLoEscrito, Toque } from '@/piezas/controles';
 import { confirmar, pedirNumero } from '@/piezas/pedir';
 import { elegirEjercicios } from '../ejercicios/Elegir';
 import { MasMenos } from '../entreno/Aparatos';
@@ -146,6 +146,7 @@ function HojaDePlantilla({ rutinaId, diaId, indice }: { rutinaId: string; diaId:
   const poner = (cambio: Partial<PlantillaEjercicio>) =>
     cambiarDia(rutinaId, diaId, (d) => ({ ...d, ejercicios: d.ejercicios.map((x, i) => (i === indice ? { ...x, ...cambio } : x)) }));
   const mover = (pasos: 1 | -1) => {
+    guardarLoEscrito();
     cambiarDia(rutinaId, diaId, (d) => {
       const ejercicios = [...d.ejercicios];
       [ejercicios[indice], ejercicios[indice + pasos]] = [ejercicios[indice + pasos], ejercicios[indice]];
@@ -171,6 +172,7 @@ function HojaDePlantilla({ rutinaId, diaId, indice }: { rutinaId: string; diaId:
           tono="peligro"
           icono="papelera"
           onPress={() => {
+            guardarLoEscrito();
             navegacion.cerrarHoja();
             cambiarDia(rutinaId, diaId, (d) => ({ ...d, ejercicios: d.ejercicios.filter((_, i) => i !== indice) }));
           }}

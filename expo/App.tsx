@@ -23,12 +23,18 @@ import { Progreso } from '@/pantallas/progreso/Progreso';
 import { Rutinas } from '@/pantallas/rutinas/Rutinas';
 import { Semana } from '@/pantallas/semana/Semana';
 import { Avisos, decir } from '@/piezas/avisos';
-import { Boton } from '@/piezas/controles';
+import { Boton, guardarLoEscrito } from '@/piezas/controles';
 import { useVersion } from '@/sistema/actualizaciones';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const PESTANAS = { semana: Semana, entrenar: Entrenar, ejercicios: Ejercicios, rutinas: Rutinas, progreso: Progreso };
+
+/** Todo al disco, también lo que se esté escribiendo en un campo sin haber salido de él. */
+const guardarTodo = () => {
+  guardarLoEscrito();
+  return estado.guardarYa();
+};
 
 export default function App() {
   const { cargando, datos } = useFoto();
@@ -46,7 +52,7 @@ export default function App() {
   /* Al irse al fondo, Android puede llevarse la aplicación en cualquier momento: se guarda ya. */
   useEffect(() => {
     const escucha = AppState.addEventListener('change', (e) => {
-      if (e !== 'active') void estado.guardarYa();
+      if (e !== 'active') void guardarTodo();
     });
     return () => escucha.remove();
   }, []);
@@ -79,7 +85,7 @@ function Dentro() {
   const { enCurso } = useFoto();
   const { pestana } = useSitio();
   const margen = useSafeAreaInsets();
-  const version = useVersion(estado.guardarYa, enCurso !== null);
+  const version = useVersion(guardarTodo, enCurso !== null);
   useAvisoDeDescanso();
 
   const { estado: como, aplicar } = version;
