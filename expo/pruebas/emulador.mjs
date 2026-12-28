@@ -142,7 +142,7 @@ function colores(x, y1, y2) {
   /* Delante va una cabecera que mide distinto según el Android. */
   const cabecera = crudo.length - ancho * crudo.readUInt32LE(4) * 4;
   const vistos = new Set();
-  for (let y = Math.round(y1); y <= y2; y++) {
+  for (let y = Math.round(y1); y <= Math.round(y2); y++) {
     const i = cabecera + (y * ancho + x) * 4;
     vistos.add(`#${crudo.toString('hex', i, i + 3)}`);
   }
