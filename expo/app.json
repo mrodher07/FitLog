@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "FitLog",
+    "slug": "fitlog",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icono.png",
+    "backgroundColor": "#14181D",
+    "platforms": ["android", "web"],
+    "runtimeVersion": { "policy": "fingerprint" },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": { "expo-channel-name": "production" }
+    },
+    "android": {
+      "package": "es.fitlog.fitlog",
+      "versionCode": 10000,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icono_primer_plano.png",
+        "backgroundColor": "#1F2228"
+      },
+      "permissions": [
+        "android.permission.VIBRATE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM"
+      ]
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-updates",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icono_primer_plano.png",
+          "imageWidth": 220,
+          "backgroundColor": "#14181D"
+        }
+      ],
+      [
+        "expo-notifications",
+        { "icon": "./assets/aviso.png", "color": "#A9DC12", "defaultChannel": "descanso" }
+      ]
+    ]
+  }
+}

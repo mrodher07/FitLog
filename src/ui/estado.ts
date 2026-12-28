@@ -21,7 +21,7 @@ import {
   type Medida,
   type Rutina,
 } from '../almacen/almacen';
-import { nuevoId } from '../almacen/bd';
+import { nuevoId } from '../motor/ids';
 import { catalogoCon, EJERCICIOS, type Ejercicio } from '../datos/ejercicios';
 import { catalogoDeAlimentos, type Alimento } from '../datos/alimentos';
 

@@ -71,14 +71,6 @@ export function transaccion<T>(
   );
 }
 
-/** Un id nuevo. `randomUUID` no existe en contextos sin HTTPS, de ahí la reserva. */
-export function nuevoId(): string {
-  return (
-    globalThis.crypto?.randomUUID?.() ??
-    `id-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
-}
-
 /** Borra todo lo guardado. Lo usa «empezar de cero» en Ajustes. */
 export async function vaciarTodo(): Promise<void> {
   for (const tienda of TIENDAS) {

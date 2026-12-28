@@ -8,3 +8,10 @@ tsconfig.tsbuildinfo
 # Lo que dejan los generadores de Dart al compilar los catálogos de TypeScript.
 .tmp-gen
 .tmp-gen2
+
+# La carpeta de Android de Expo se genera al compilar. No se guarda: así la huella que decide si
+# una actualización sirve para el instalador sale sólo de `app.json` y de los módulos.
+expo/android
+expo/ios
+.expo
+expo-env.d.ts

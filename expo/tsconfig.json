@@ -1,0 +1,16 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node"],
+    "paths": {
+      "@comun/*": ["../src/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../src/motor/**/*.ts", "../src/datos/**/*.ts"],
+  "exclude": ["node_modules", "dist", "android", "**/*.test.ts", "../src/**/*.test.ts"]
+}
