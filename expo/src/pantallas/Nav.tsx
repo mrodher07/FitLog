@@ -31,7 +31,7 @@ export function Nav() {
   const { pestana } = useSitio();
   const { enCurso } = useFoto();
   return (
-    <View style={[estilos.nav, { backgroundColor: c.panel, paddingBottom: margen.bottom }]}>
+    <View collapsable={false} style={[estilos.nav, { backgroundColor: c.panel, paddingBottom: margen.bottom }]}>
       {enCurso ? <EnMarcha /> : <View style={{ height: 1, backgroundColor: c.linea }} />}
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', height: ALTO_DE_NAV, paddingHorizontal: 4 }}>
         {PESTANAS.map((p) => {

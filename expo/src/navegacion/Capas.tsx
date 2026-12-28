@@ -13,6 +13,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColores } from '@/diseno/tema';
@@ -31,8 +32,13 @@ void AccessibilityInfo.isReduceMotionEnabled().then((v) => (sinMovimiento = v));
 AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => (sinMovimiento = v));
 export const duracion = (ms: number) => (sinMovimiento ? 0 : ms);
 
-/** Cuánto tapa el teclado por abajo. */
+/**
+ * Cuánto tapa el teclado, contando desde el borde de abajo de la pantalla. Android dice lo que mide
+ * por encima de la barra del sistema, y esa barra también tapa: sin sumarla, el botón de abajo de
+ * una hoja se quedaba medio escondido.
+ */
 export function useTeclado(): number {
+  const margen = useSafeAreaInsets();
   const [alto, setAlto] = useState(0);
   useEffect(() => {
     const abre = Keyboard.addListener('keyboardDidShow', (e) => setAlto(e.endCoordinates.height));
@@ -42,10 +48,10 @@ export function useTeclado(): number {
       cierra.remove();
     };
   }, []);
-  return alto;
+  return alto > 0 ? alto + margen.bottom : 0;
 }
 
-/** De 0 (fuera) a 1 (puesta), y avisa cuando ha terminado de salir. */
+/** De 0 (fuera) a 1 (puesta), y avisa cuando ha terminado de entrar o de salir. */
 function useEntrada(capa: Capa, entra: number, sale: number) {
   const valor = useValor(0);
   useEffect(() => {
@@ -55,13 +61,16 @@ function useEntrada(capa: Capa, entra: number, sale: number) {
       easing: capa.saliendo ? Easing.in(Easing.quad) : Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (finished && capa.saliendo) navegacion.quitar(capa.clave);
+      if (!finished) return;
+      if (capa.saliendo) navegacion.quitar(capa.clave);
+      else navegacion.haEntrado(capa.clave);
     });
   }, [valor, capa.saliendo, capa.clave, entra, sale]);
   return valor;
 }
 
-function MarcoDePagina({ capa, tapada }: { capa: Capa; tapada: boolean }) {
+/** `tapada`: hay algo delante. `oculta`: lo que hay delante es otra página, y no deja ver nada. */
+function MarcoDePagina({ capa, tapada, oculta }: { capa: Capa; tapada: boolean; oculta: boolean }) {
   const c = useColores();
   const valor = useEntrada(capa, 220, 150);
   return (
@@ -77,7 +86,7 @@ function MarcoDePagina({ capa, tapada }: { capa: Capa; tapada: boolean }) {
         },
       ]}
     >
-      {capa.elemento}
+      <Fondo oculto={oculta}>{capa.elemento}</Fondo>
     </Animated.View>
   );
 }
@@ -134,6 +143,22 @@ function MarcoDeHoja({ capa, tapada }: { capa: Capa; tapada: boolean }) {
   );
 }
 
+/**
+ * Lo que puede quedar debajo de una página. Cuando la página ha terminado de entrar se deja de
+ * pintar: no se ve, y en Android 10 se veía. La barra de abajo asomaba entre el fondo de la página
+ * y sus botones.
+ *
+ * `collapsable={false}` es para que sea siempre una vista de Android. Si no, React Native se la
+ * ahorra mientras no hace falta, y el día que hace falta tiene que mudar todo lo de dentro.
+ */
+export function Fondo({ oculto, children, style, ...resto }: ViewProps & { oculto: boolean }) {
+  return (
+    <View {...resto} collapsable={false} style={[estilos.fondo, style, oculto && estilos.oculto]}>
+      {children}
+    </View>
+  );
+}
+
 export function Capas({ children }: { children: ReactNode }) {
   const { pestana, paginas, hojas } = useSitio();
   useEffect(() => {
@@ -147,13 +172,17 @@ export function Capas({ children }: { children: ReactNode }) {
 
   /* Lo que queda detrás se deja de leer en voz alta: quien usa un lector de pantalla tiene que
      encontrarse sólo con lo que está delante, igual que quien mira. */
-  const puestas = (capas: readonly Capa[]) => capas.some((x) => !x.saliendo);
-  const hayHoja = puestas(hojas);
+  const hayAlgo = (encima: readonly Capa[]) => encima.some((x) => !x.saliendo);
+  const tapan = (encima: readonly Capa[]) => encima.some((x) => x.puesta && !x.saliendo);
+  const hayHoja = hayAlgo(hojas);
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }} aria-hidden={hayHoja || puestas(paginas)}>{children}</View>
-      {paginas.map((p, i) => <MarcoDePagina key={p.clave} capa={p} tapada={hayHoja || puestas(paginas.slice(i + 1))} />)}
-      {hojas.map((h, i) => <MarcoDeHoja key={h.clave} capa={h} tapada={puestas(hojas.slice(i + 1))} />)}
+      <Fondo oculto={tapan(paginas)} aria-hidden={hayHoja || hayAlgo(paginas)}>{children}</Fondo>
+      {paginas.map((p, i) => {
+        const encima = paginas.slice(i + 1);
+        return <MarcoDePagina key={p.clave} capa={p} tapada={hayHoja || hayAlgo(encima)} oculta={tapan(encima)} />;
+      })}
+      {hojas.map((h, i) => <MarcoDeHoja key={h.clave} capa={h} tapada={hayAlgo(hojas.slice(i + 1))} />)}
     </View>
   );
 }
@@ -213,7 +242,9 @@ export function Pagina({
   const margen = useSafeAreaInsets();
   const teclado = useTeclado();
   const [altoDelPie, medirPie] = useAlto();
-  useHuecoDeAvisos(teclado + (pie ? altoDelPie : margen.bottom));
+  /* Con el teclado abierto la barra del sistema ya va contada en él. */
+  const abajo = teclado > 0 ? 0 : margen.bottom;
+  useHuecoDeAvisos(teclado + (pie ? altoDelPie : abajo));
   return (
     <View style={{ flex: 1, paddingTop: margen.top, paddingBottom: teclado }}>
       <View style={estilos.barraDeArriba}>
@@ -223,17 +254,19 @@ export function Pagina({
       </View>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: margen.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: abajo + 32 }}
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
-      {pie ? <View onLayout={medirPie} style={{ padding: 20, paddingTop: 12, paddingBottom: margen.bottom + 16 }}>{pie}</View> : null}
+      {pie ? <View onLayout={medirPie} style={{ padding: 20, paddingTop: 12, paddingBottom: abajo + 16 }}>{pie}</View> : null}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
+  fondo: { flex: 1 },
+  oculto: { opacity: 0 },
   hoja: {
     position: 'absolute',
     left: 0,

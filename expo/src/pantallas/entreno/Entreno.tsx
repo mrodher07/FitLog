@@ -11,6 +11,7 @@ import { Texto } from '@/diseno/texto';
 import { estado, useFoto } from '@/estado/usar';
 import { anadirSerie, marcarHecha, rotuloDeSerie, serieEnFrase, seriePendiente, siguienteLinea, tocaDescansar, type Propuesta } from '@/motor/sesion';
 import { nombreCorto, serieCorta, textoDeSerie } from '@/motor/textos';
+import { Fondo } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
 import { useHuecoDeAvisos } from '@/piezas/avisos';
 import { Boton, BotonDeIcono, Toque } from '@/piezas/controles';
@@ -44,10 +45,10 @@ function PantallaEntreno() {
   const enGrande = descanso !== null && datos.ajustes.descansoEnGrande && pequeno !== descanso.comienzo;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, paddingTop: margen.top }} aria-hidden={enGrande}>
+      <Fondo oculto={enGrande} aria-hidden={enGrande} style={{ paddingTop: margen.top }}>
         <Cabecera entreno={enCurso} />
         {enCurso.ejercicios.length === 0 ? <Vacio /> : <Cuerpo enLinea={descanso !== null && !enGrande} alAgrandar={() => setPequeno(0)} />}
-      </View>
+      </Fondo>
       {enGrande ? <Descanso alMinimizar={() => setPequeno(descanso.comienzo)} /> : null}
     </View>
   );

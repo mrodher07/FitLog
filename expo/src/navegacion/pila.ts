@@ -19,6 +19,8 @@ export interface Capa {
   /** Para no abrir dos veces lo mismo con un doble toque. */
   nombre: string;
   elemento: ReactElement;
+  /** Ha terminado de entrar. Si es una página, desde ese momento tapa todo lo que tiene debajo. */
+  puesta: boolean;
   /** Ya se ha cerrado y está terminando de salir. */
   saliendo: boolean;
 }
@@ -48,7 +50,7 @@ export function crearNavegacion() {
 
   function abrir(tipo: 'paginas' | 'hojas', nombre: string, elemento: ReactElement) {
     if (abiertas(sitio[tipo]).at(-1)?.nombre === nombre) return;
-    poner({ [tipo]: [...sitio[tipo], { clave: siguiente++, nombre, elemento, saliendo: false }] });
+    poner({ [tipo]: [...sitio[tipo], { clave: siguiente++, nombre, elemento, puesta: false, saliendo: false }] });
   }
 
   return {
@@ -67,6 +69,10 @@ export function crearNavegacion() {
     abrirHoja: (nombre: string, elemento: ReactElement) => abrir('hojas', nombre, elemento),
     cerrarPagina: (clave?: number) => poner({ paginas: cerrar(sitio.paginas, clave) }),
     cerrarHoja: (clave?: number) => poner({ hojas: cerrar(sitio.hojas, clave) }),
+
+    /** Lo llama cada página cuando termina de entrar. */
+    haEntrado: (clave: number) =>
+      poner({ paginas: sitio.paginas.map((c) => (c.clave === clave ? { ...c, puesta: true } : c)) }),
 
     /** Lo llama cada capa cuando termina de salir: hasta entonces sigue pintada. */
     quitar: (clave: number) =>

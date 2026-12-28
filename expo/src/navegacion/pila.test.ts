@@ -36,3 +36,14 @@ it('abrir una página cierra las hojas que hubiera', () => {
   n.quitar(n.leer().hojas[0].clave);
   expect(n.leer().hojas).toHaveLength(0);
 });
+
+it('una página sólo tapa lo de debajo desde que termina de entrar', () => {
+  const n = crearNavegacion();
+  n.abrirPagina('ajustes', nada);
+  const { clave } = n.leer().paginas[0];
+  expect(n.leer().paginas[0].puesta).toBe(false);
+  n.haEntrado(clave);
+  expect(n.leer().paginas[0]).toMatchObject({ puesta: true, saliendo: false });
+  n.atras();
+  expect(n.leer().paginas[0].saliendo).toBe(true);
+});
