@@ -31,8 +31,10 @@ on:
       - '.github/workflows/expo.yml'
   workflow_dispatch:
 
+# Mientras se pone a punto, cada subida se prueba entera aunque llegue otra detrás. Después, con
+# `expo-${{ github.ref }}` a secas, una nueva cortará a la anterior, que ya no interesa.
 concurrency:
-  group: expo-${{ github.ref }}
+  group: expo-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 env:
