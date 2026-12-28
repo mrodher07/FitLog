@@ -499,6 +499,9 @@ await paso('Una versión rota no deja sin aplicación', async () => {
     if (aLaVista().includes('Semana nueva')) {
       foto('recuperada');
       exigir(guardados().length === N + 2, 'Se han perdido entrenos');
+      /* Y no la vuelve a ofrecer: al tocarla no pasaría nada. */
+      const hasta = Date.now() + 12_000;
+      while (Date.now() < hasta) exigir(!buscar('Hay una versión nueva'), 'Vuelve a ofrecer la versión que no arranca');
       return `vuelve a la anterior al abrirla por ${intento}ª vez`;
     }
   }

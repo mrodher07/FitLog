@@ -56,12 +56,39 @@ async function hayQueInstalar(): Promise<boolean> {
 }
 
 /**
+ * Si la versión que hay bajada merece ponerse. Con una rota, Expo vuelve solo a la anterior, pero en
+ * cada arranque la da otra vez por lista, y ofrecer algo que al tocarlo no hace nada es peor que
+ * callarse. Quien se acuerda de las que no llegaron a arrancar es `checkForUpdateAsync`, así que se
+ * le pregunta antes de decir nada.
+ */
+function useSirve(bajada: string | undefined): boolean {
+  const [juicio, setJuicio] = useState<{ de: string; sirve: boolean } | null>(null);
+  useEffect(() => {
+    if (!bajada) return;
+    let sigue = true;
+    const decidir = (sirve: boolean) => sigue && setJuicio({ de: bajada, sirve });
+    Updates.checkForUpdateAsync().then(
+      (r) => decidir(r.isAvailable || r.reason !== Updates.UpdateCheckResultNotAvailableReason.UPDATE_PREVIOUSLY_FAILED),
+      () => decidir(true),
+    );
+    return () => {
+      sigue = false;
+    };
+  }, [bajada]);
+  return juicio?.de === bajada && juicio?.sirve === true;
+}
+
+/**
  * @param antesDeCambiar Se espera a que termine antes de reiniciar: aquí se vuelca lo pendiente.
  * @param ocupado Si hay un entreno en marcha. Entonces no se cambia nada solo.
  */
 export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean): Version {
-  const { currentlyRunning, isUpdatePending, isChecking, isDownloading, checkError, downloadError } =
+  const { currentlyRunning, downloadedUpdate, isUpdatePending, isChecking, isDownloading, checkError, downloadError } =
     Updates.useUpdates();
+  const bajada = isUpdatePending ? downloadedUpdate?.updateId : undefined;
+  const sirve = useSirve(bajada);
+  /* La orden de volver a la que trae el instalador no tiene número, y ésa siempre vale. */
+  const lista = isUpdatePending && (bajada === undefined || sirve);
   const [instalar, setInstalar] = useState(false);
   const ultimaMirada = useRef(Date.now());
   const alFondo = useRef<number | null>(null);
@@ -98,16 +125,16 @@ export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean
       } else if (estado === 'active') {
         const fuera = alFondo.current === null ? 0 : Date.now() - alFondo.current;
         alFondo.current = null;
-        if (isUpdatePending && !ocupado && fuera >= RATO_LARGO) void aplicar();
-        else if (!isUpdatePending && Date.now() - ultimaMirada.current >= ENTRE_MIRADAS) void buscar();
+        if (lista && !ocupado && fuera >= RATO_LARGO) void aplicar();
+        else if (!lista && Date.now() - ultimaMirada.current >= ENTRE_MIRADAS) void buscar();
       }
     });
     return () => escucha.remove();
-  }, [isUpdatePending, ocupado, aplicar, buscar]);
+  }, [lista, ocupado, aplicar, buscar]);
 
   let estado: EstadoDeVersion = 'al-dia';
   if (!Updates.isEnabled) estado = instalar ? 'instalar' : 'apagada';
-  else if (isUpdatePending) estado = 'lista';
+  else if (lista) estado = 'lista';
   else if (isDownloading) estado = 'bajando';
   else if (isChecking) estado = 'buscando';
   else if (instalar) estado = 'instalar';
