@@ -3,7 +3,8 @@
  *
  * De todo esto sale una huella. Mientras no cambie, las versiones nuevas llegan solas; si cambia,
  * hay que instalar otra vez. Por eso se quita lo que no toca nada de Android —los guiones de
- * `package.json`— y se añade lo que sí y la herramienta no ve: el icono de los avisos.
+ * `package.json` y de qué cambio sale la versión, que es distinto en cada una— y se añade lo que sí y
+ * la herramienta no ve: el icono de los avisos.
  *
  * @type {import('expo/fingerprint').Config}
  */
@@ -16,8 +17,9 @@ module.exports = {
     'EasJson',
     'Easignore',
     'AutolinkingConfigPaths',
-    /* …y el nuestro. */
+    /* …y los nuestros. */
     'PackageJsonScriptsAll',
+    'ExpoConfigExtraSection',
   ],
   extraSources: [{ type: 'file', filePath: 'assets/aviso.png', reasons: ['el icono de los avisos'] }],
 };

@@ -63,8 +63,10 @@ echo "{\"numero\": $numero, \"base\": \"$base\"}" | tee "$salida/version.json"
 ls -l "$apk"
 
 if [ "$para" = emulador ]; then
-  # Dos versiones «siguientes»: una con un cambio a la vista, para comprobar que llega sola, y otra
-  # rota, para comprobar que ni aun así deja a nadie sin aplicación.
+  # Tres versiones para después: la misma que lleva el instalador, que es la primera con la que se
+  # encuentra quien acaba de instalarlo; una con un cambio a la vista, para comprobar que llega sola, y
+  # otra rota, para comprobar que ni aun así deja a nadie sin aplicación.
+  npx expo export --platform android --output-dir "$salida/misma"
   sed -i "s/'Esta semana'/'Semana nueva'/" src/pantallas/semana/Semana.tsx
   git diff --quiet -- src/pantallas/semana/Semana.tsx && { echo '::error::No he podido cambiar el título para la prueba.'; exit 1; }
   npx expo export --platform android --output-dir "$salida/siguiente"

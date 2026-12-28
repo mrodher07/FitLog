@@ -13,6 +13,7 @@
  */
 
 import { nativeBuildVersion } from 'expo-application';
+import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
@@ -79,6 +80,17 @@ function useSirve(bajada: string | undefined): boolean {
 }
 
 /**
+ * Con cada instalador se publica también su actualización, y es lo primero que se encuentra la
+ * aplicación recién instalada. Es la misma que ya trae: se la queda para la próxima vez que se abra,
+ * pero anunciarla como nueva sería mentira. De qué cambio sale cada una lo apunta
+ * `publicar/preparar.mjs`.
+ */
+function esLaMisma(bajada: Updates.Manifest | undefined): boolean {
+  const version: unknown = Constants.expoConfig?.extra?.version;
+  return version !== undefined && bajada !== undefined && 'extra' in bajada && bajada.extra?.expoClient?.extra?.version === version;
+}
+
+/**
  * @param antesDeCambiar Se espera a que termine antes de reiniciar: aquí se vuelca lo pendiente.
  * @param ocupado Si hay un entreno en marcha. Entonces no se cambia nada solo.
  */
@@ -88,7 +100,7 @@ export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean
   const bajada = isUpdatePending ? downloadedUpdate?.updateId : undefined;
   const sirve = useSirve(bajada);
   /* La orden de volver a la que trae el instalador no tiene número, y ésa siempre vale. */
-  const lista = isUpdatePending && (bajada === undefined || sirve);
+  const lista = isUpdatePending && (bajada === undefined || (sirve && !esLaMisma(downloadedUpdate?.manifest)));
   const [instalar, setInstalar] = useState(false);
   const ultimaMirada = useRef(Date.now());
   const alFondo = useRef<number | null>(null);

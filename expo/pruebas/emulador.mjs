@@ -1,7 +1,7 @@
 /**
  * La aplicación, probada en un Android de verdad: uno virtual, en las máquinas de GitHub.
  *
- *   node pruebas/emulador.mjs <flutter.apk> <nueva.apk> <siguiente/> <rota/> <capturas/>
+ *   node pruebas/emulador.mjs <flutter.apk> <nueva.apk> <versiones/> <capturas/>
  *
  * El navegador sirve para mirar las pantallas, pero hay cosas que sólo existen en un teléfono: que
  * se instale encima de la aplicación anterior sin perder nada, que el aviso del descanso suene con
@@ -21,7 +21,7 @@ import { setTimeout as dormir } from 'node:timers/promises';
 import { datosDeEjemplo } from './datos.mjs';
 import { abrirServidor } from './servidor.mjs';
 
-const [flutter, nueva, siguiente, rota, capturas] = process.argv.slice(2);
+const [flutter, nueva, versiones, capturas] = process.argv.slice(2);
 const APP = 'es.fitlog.fitlog';
 /** Donde guarda la aplicación sus archivos, y donde se deja aparte cómo estaban en el último paso bueno. */
 const DATOS = `/data/data/${APP}/files/fitlog`;
@@ -613,8 +613,7 @@ async function ponerLaNueva(nombre) {
   }
 }
 
-await paso('Una versión nueva llega sola', async () => {
-  const habia = guardados().length;
+await paso('Recién instalada, no anuncia como nueva la que ya trae', async () => {
   if (API === 29) {
     /* La aplicación de Flutter no usaba internet y ésta sí. Android 10 no se entera del permiso
        nuevo hasta que se reinicia el móvil, y la aplicación tiene que decirlo. */
@@ -625,7 +624,21 @@ await paso('Una versión nueva llega sola', async () => {
     foto('hay-que-reiniciar');
     await reiniciar();
   }
-  servidor.publicar(siguiente);
+  const { extra } = JSON.parse(execFileSync('unzip', ['-p', nueva, 'assets/app.config']));
+  exigir(extra?.version, 'El instalador no dice de qué cambio sale');
+  servidor.publicar(join(versiones, 'misma'), extra.version);
+  await abrirPorLaPortada();
+  await hasta(() => servidor.preguntas.some((ruta) => ruta.endsWith('.hbc')), 'No se la baja', 40_000);
+  const limite = Date.now() + 12_000;
+  while (Date.now() < limite) {
+    exigir(!buscar('Hay una versión nueva'), 'Anuncia una versión nueva y es la misma');
+    await dormir(500);
+  }
+});
+
+await paso('Una versión nueva llega sola', async () => {
+  const habia = guardados().length;
+  servidor.publicar(join(versiones, 'siguiente'), 'la siguiente');
   const desde = await ponerLaNueva('version-nueva');
   await esperar('Semana nueva', 30_000);
   foto('version-puesta');
@@ -637,7 +650,7 @@ await paso('Una versión nueva llega sola', async () => {
 
 await paso('Una versión rota no deja sin aplicación', async () => {
   const habia = guardados().length;
-  servidor.publicar(rota);
+  servidor.publicar(join(versiones, 'rota'), 'la rota');
   await ponerLaNueva('version-rota-lista');
   await dormir(6000);
   foto('version-rota');

@@ -39,16 +39,16 @@ export function abrirServidor(puerto) {
   servidor.listen(puerto, '0.0.0.0');
 
   return {
-    /** Pone a disposición lo exportado en una carpeta, como si se acabara de publicar. */
-    publicar(carpeta) {
-      actual = { carpeta, id: randomUUID(), cuando: new Date().toISOString() };
+    /** Pone a disposición lo exportado en una carpeta, como si se acabara de publicar desde ese cambio. */
+    publicar(carpeta, version) {
+      actual = { carpeta, version, id: randomUUID(), cuando: new Date().toISOString() };
     },
     preguntas,
     cerrar: () => servidor.close(),
   };
 }
 
-function manifiesto({ carpeta, id, cuando }, origen, base) {
+function manifiesto({ carpeta, version, id, cuando }, origen, base) {
   const { bundle, assets } = JSON.parse(readFileSync(join(carpeta, 'metadata.json'), 'utf8')).fileMetadata.android;
   const pieza = (ruta, resto) => {
     const datos = readFileSync(join(carpeta, ruta));
@@ -61,6 +61,7 @@ function manifiesto({ carpeta, id, cuando }, origen, base) {
     launchAsset: pieza(bundle, { contentType: 'application/javascript' }),
     assets: assets.map((a) => pieza(a.path, { contentType: 'application/octet-stream', fileExtension: `.${a.ext}` })),
     metadata: {},
-    extra: {},
+    /* Expo manda aquí `app.json` entero. */
+    extra: { expoClient: { extra: { version } } },
   };
 }

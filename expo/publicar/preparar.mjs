@@ -4,7 +4,7 @@
  *   node publicar/preparar.mjs --numero 10042
  *   node publicar/preparar.mjs --servidor http://10.0.2.2:8099/manifiesto   ← para la prueba
  *
- * Son tres cambios, y ninguno se guarda en el repositorio porque los tres dependen de quién y
+ * Son cuatro cambios, y ninguno se guarda en el repositorio porque los cuatro dependen de quién y
  * cuándo compila:
  *
  *  · El número de versión de Android, que tiene que crecer con cada instalador.
@@ -12,6 +12,8 @@
  *    escribir en el código el nombre de nadie, y quien copie el repositorio usa su propia cuenta.
  *  · De dónde se bajan las versiones nuevas. Sin `EXPO_TOKEN` no hay sitio del que bajarlas, y la
  *    aplicación se queda como una normal: para actualizarla hay que instalarla otra vez.
+ *  · De qué cambio del repositorio sale. Con eso la aplicación sabe si lo que le llega es otra
+ *    versión o la misma que ya traía el instalador.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -52,6 +54,7 @@ const servidor = opciones.servidor ?? (TOKEN ? enlazar() : null);
 const configuracion = leer();
 if (servidor) configuracion.expo.updates.url = servidor;
 if (opciones.numero) configuracion.expo.android.versionCode = Number(opciones.numero);
+if (process.env.GITHUB_SHA) configuracion.expo.extra = { ...configuracion.expo.extra, version: process.env.GITHUB_SHA };
 guardar(configuracion);
 
 const salida = execFileSync('npx', ['expo-updates', 'runtimeversion:resolve', '--platform', 'android'], { cwd: CARPETA, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 << 20 });
