@@ -22,12 +22,14 @@ import { abrirEntreno } from '@/pantallas/entreno/Entreno';
 import { ALTO_DE_MARCHA, ALTO_DE_NAV, Nav } from '@/pantallas/Nav';
 import { Abajo } from '@/pantallas/Pantalla';
 import { Progreso } from '@/pantallas/progreso/Progreso';
+import { Red } from '@/pantallas/Red';
 import { Rutinas } from '@/pantallas/rutinas/Rutinas';
 import { Semana } from '@/pantallas/semana/Semana';
 import { Avisos, decir } from '@/piezas/avisos';
 import { Boton, guardarLoEscrito } from '@/piezas/controles';
 import { useHoy } from '@/piezas/tiempo';
 import { useVersion } from '@/sistema/actualizaciones';
+import { haCaido } from '@/sistema/caidas';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -71,13 +73,13 @@ export default function App() {
     void setBackgroundColorAsync(fondo).catch(() => {});
   }, [cargando, oscuro, fondo]);
 
-  if (!lista) return null;
+  if (!lista || haCaido()) return null;
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <Tema oscuro={oscuro}>
         <StatusBar style={oscuro ? 'light' : 'dark'} />
         <View style={{ flex: 1, backgroundColor: fondo }}>
-          {fallo ? <NoAbre alReintentar={abrir} /> : <Dentro />}
+          {fallo ? <NoAbre alReintentar={abrir} /> : <Red><Dentro /></Red>}
         </View>
       </Tema>
     </SafeAreaProvider>

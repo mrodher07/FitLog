@@ -14,3 +14,5 @@ export function useVersion(_antesDeCambiar: () => Promise<void>, _ocupado: boole
 }
 
 export const abrirDescarga = async () => {};
+export const reiniciar = async () => globalThis.location?.reload();
+export const ponerArreglo = async () => false;

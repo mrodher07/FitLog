@@ -63,13 +63,18 @@ echo "{\"numero\": $numero, \"base\": \"$base\"}" | tee "$salida/version.json"
 ls -l "$apk"
 
 if [ "$para" = emulador ]; then
-  # Tres versiones para después: la misma que lleva el instalador, que es la primera con la que se
-  # encuentra quien acaba de instalarlo; una con un cambio a la vista, para comprobar que llega sola, y
-  # otra rota, para comprobar que ni aun así deja a nadie sin aplicación.
+  # Cuatro versiones para después: la misma que lleva el instalador, que es la primera con la que se
+  # encuentra quien acaba de instalarlo; una con un cambio a la vista, para comprobar que llega sola; una
+  # que se abre y falla, para comprobar que se arregla desde dentro, y otra que ni arranca, para
+  # comprobar que ni aun así deja a nadie sin aplicación.
   npx expo export --platform android --output-dir "$salida/misma"
   sed -i "s/'Esta semana'/'Semana nueva'/" src/pantallas/semana/Semana.tsx
   git diff --quiet -- src/pantallas/semana/Semana.tsx && { echo '::error::No he podido cambiar el título para la prueba.'; exit 1; }
   npx expo export --platform android --output-dir "$salida/siguiente"
+  sed -i "s/^  useAvisoDeDescanso();$/&\n  useEffect(() => { setTimeout(() => { throw new Error('falla a propósito'); }, 500); }, []);/" App.tsx
+  git diff --quiet -- App.tsx && { echo '::error::No he podido estropear la pantalla para la prueba.'; exit 1; }
+  npx expo export --platform android --output-dir "$salida/falla"
+  sed -i '/falla a propósito/d' App.tsx
   echo "throw new Error('rota a propósito');" >> index.ts
   npx expo export --platform android --output-dir "$salida/rota"
 fi

@@ -156,3 +156,19 @@ export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean
 }
 
 export const abrirDescarga = () => Linking.openURL(PAGINA_DE_DESCARGA);
+
+/** Empieza de cero, como si se cerrara y se volviera a abrir. Si hay una versión bajada, entra ésa. */
+export const reiniciar = () => Updates.reloadAsync();
+
+/**
+ * Para cuando una pantalla falla y no se puede seguir: si hay una versión más nueva se la pone en el
+ * momento, sin avisar antes. Devuelve si la había; en ese caso la aplicación ya se está reiniciando.
+ */
+export async function ponerArreglo(): Promise<boolean> {
+  if (!Updates.isEnabled) return false;
+  const { isAvailable } = await Updates.checkForUpdateAsync();
+  if (!isAvailable) return false;
+  await Updates.fetchUpdateAsync();
+  await reiniciar();
+  return true;
+}

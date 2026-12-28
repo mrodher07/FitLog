@@ -27,9 +27,11 @@ vez, al volver a ella tras media hora fuera, o al tocar «Ponerla» en el aviso.
 Las actualizaciones se reparten desde una cuenta de Expo, que es gratis:
 
 1. Crear la cuenta en <https://expo.dev/signup>.
-2. En <https://expo.dev/settings/access-tokens>, **Create token**, y copiarlo.
+2. En <https://expo.dev/settings/access-tokens>, **Create token**, y copiarlo. **Limit access** se
+   deja sin activar: hace falta poder crear el proyecto y publicar en él.
 3. En este repositorio: Settings → Secrets and variables → Actions → **New repository secret**, con
-   el nombre `EXPO_TOKEN` y lo copiado como valor.
+   el nombre `EXPO_TOKEN` y lo copiado como valor. Desde un móvil, en el navegador y en una pestaña
+   de incógnito: la aplicación de GitHub no tiene esos ajustes, y se queda con los enlaces.
 4. Actions → **Aplicación de Expo** → la última ejecución → **Re-run all jobs**.
 
 De ahí sale el primer instalador que se actualiza solo. El proyecto de Expo lo crea GitHub la
@@ -85,8 +87,21 @@ instala ésta encima y la recorre como una persona: busca lo que pone en la pant
 (`pruebas/emulador.mjs`). Comprueba que no se pierde ningún entreno, que un descanso sigue contando
 aunque Android cierre la aplicación y que el aviso suena igual, que «atrás» cierra lo de delante,
 que una copia sale y vuelve con sus tildes, que se lee con letra grande y en una pantalla pequeña,
-que una versión nueva llega sola y que una versión rota no deja a nadie sin aplicación. Si algo de
-eso falla, no se publica. Las capturas quedan en la ejecución, en **Artifacts**.
+que una versión nueva llega sola, que una que falla se arregla desde dentro y que una que ni arranca
+no deja a nadie sin aplicación. Si algo de eso falla, no se publica. Las capturas quedan en la
+ejecución, en **Artifacts**.
+
+Y una vez mandada la versión, le pregunta a Expo lo mismo que preguntaría un móvil y comprueba que
+es ésa la que reparte y que llega entera (`publicar/comprobar-envio.mjs`).
+
+### Si una versión nueva sale mal
+
+- **Falla antes de que se vea nada**: Expo vuelve solo a la anterior. Pero en cuanto ve algo pintado
+  da la versión por buena, así que `src/sistema/caidas.ts` se encarga de que no se pinte nada a medias.
+- **Falla ya abierta**: en vez de cerrarse sale una página (`src/pantallas/Red.tsx`) desde la que se
+  abre otra vez, se busca la versión que lo arregla o se guarda una copia.
+
+En los dos casos se arregla publicando otra. Los entrenos no se tocan: están en archivos aparte.
 
 ### Decisiones que conviene conocer antes de tocar nada
 

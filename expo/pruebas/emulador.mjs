@@ -648,6 +648,19 @@ await paso('Una versión nueva llega sola', async () => {
   return `puesta ${desde}, y al volver a abrirla ahí sigue`;
 });
 
+await paso('Una versión que se abre y falla se arregla desde dentro', async () => {
+  const habia = guardados().length;
+  servidor.publicar(join(versiones, 'falla'), 'la que falla');
+  await ponerLaNueva('version-que-falla-lista');
+  await esperar('Algo ha fallado', 30_000);
+  foto('algo-ha-fallado');
+  /* Otra vez la buena, pero más nueva: es el arreglo. */
+  servidor.publicar(join(versiones, 'siguiente'), 'la que lo arregla');
+  await tocar('Buscar una versión nueva');
+  await esperar('Semana nueva', 30_000);
+  exigir(guardados().length === habia, 'Se han perdido entrenos');
+});
+
 await paso('Una versión rota no deja sin aplicación', async () => {
   const habia = guardados().length;
   servidor.publicar(join(versiones, 'rota'), 'la rota');
@@ -669,6 +682,7 @@ await paso('Una versión rota no deja sin aplicación', async () => {
       return `vuelve a la anterior al abrirla por ${intento}ª vez`;
     }
   }
+  console.log(shell("logcat -d -v time | grep 'dev.expo.updates' | grep -i -E 'recover|launch|error' | tail -30 || true"));
   throw new Error(`No se recupera. Hay: ${aLaVista().join(' | ').slice(0, 400)}`);
 });
 

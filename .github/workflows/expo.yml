@@ -261,3 +261,10 @@ jobs:
           node publicar/preparar.mjs
           npx --yes eas-cli@28.5.0 update --channel production --platform android --environment production \
             --message "$(printf '%s' "${MENSAJE:-Sin mensaje}" | head -1 | cut -c1-120)" --non-interactive
+
+      - name: Comprobar que a un móvil le llegaría
+        if: needs.comprobar.outputs.sola == 'si'
+        working-directory: expo
+        env:
+          BASE: ${{ needs.comprobar.outputs.base }}
+        run: node publicar/comprobar-envio.mjs --base "$BASE" --version "$GITHUB_SHA"
