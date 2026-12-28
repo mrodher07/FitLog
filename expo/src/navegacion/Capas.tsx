@@ -107,6 +107,7 @@ function MarcoDeHoja({ capa, tapada }: { capa: Capa; tapada: boolean }) {
     <View style={StyleSheet.absoluteFill} pointerEvents={capa.saliendo ? 'none' : 'auto'} aria-hidden={tapada}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.velo, opacity: valor }]}>
         <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Cerrar"
           style={StyleSheet.absoluteFill}
           onPress={() => navegacion.cerrarHoja(capa.clave)}

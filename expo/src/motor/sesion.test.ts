@@ -16,6 +16,7 @@ import {
   serieEnFrase,
   seriePendiente,
   siguienteLinea,
+  tocaDescansar,
 } from './sesion';
 
 const s = (extra: Partial<SerieRegistrada> = {}): SerieRegistrada => ({ hecha: false, tipo: 'normal', ...extra });
@@ -132,6 +133,32 @@ describe('moverse por el entreno', () => {
   it('la serie pendiente es la primera sin hacer', () => {
     expect(seriePendiente(linea([s({ hecha: true }), s(), s()]))).toBe(1);
     expect(seriePendiente(linea([s({ hecha: true })]))).toBeNull();
+  });
+});
+
+describe('cuándo se descansa', () => {
+  const con = (...lineas: EjercicioDelEntreno[]) => ({ ...entrenoVacio(), ejercicios: lineas });
+  const otra = linea([s()], 'l2');
+
+  it('entre series, y al pasar a otro ejercicio', () => {
+    const varias = linea([s(), s()]);
+    expect(tocaDescansar(con(varias), varias, 0)).toBe(true);
+    const ultima = linea([s({ hecha: true }), s()]);
+    expect(tocaDescansar(con(ultima, otra), ultima, 1)).toBe(true);
+  });
+
+  it('después de la última del entreno, no', () => {
+    const ultima = linea([s({ hecha: true }), s()]);
+    expect(tocaDescansar(con(ultima), ultima, 1)).toBe(false);
+  });
+
+  it('calentar no se descansa, ni antes de una descendente', () => {
+    const l = linea([s({ tipo: 'calentamiento' }), s(), s({ tipo: 'descendente' }), s()]);
+    expect(tocaDescansar(con(l), l, 0)).toBe(false);
+    const sinCalentar = linea([s({ tipo: 'calentamiento', hecha: true }), s(), s({ tipo: 'descendente' }), s()]);
+    expect(tocaDescansar(con(sinCalentar), sinCalentar, 1)).toBe(false);
+    const trasLaDescendente = linea([s({ hecha: true }), s({ tipo: 'descendente' }), s()]);
+    expect(tocaDescansar(con(trasLaDescendente), trasLaDescendente, 1)).toBe(true);
   });
 });
 

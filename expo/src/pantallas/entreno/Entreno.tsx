@@ -9,7 +9,7 @@ import { Icono } from '@/diseno/iconos';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
 import { estado, useFoto } from '@/estado/usar';
-import { anadirSerie, marcarHecha, rotuloDeSerie, serieEnFrase, seriePendiente, siguienteLinea, type Propuesta } from '@/motor/sesion';
+import { anadirSerie, marcarHecha, rotuloDeSerie, serieEnFrase, seriePendiente, siguienteLinea, tocaDescansar, type Propuesta } from '@/motor/sesion';
 import { nombreCorto, serieCorta, textoDeSerie } from '@/motor/textos';
 import { navegacion } from '@/navegacion/pila';
 import { useHuecoDeAvisos } from '@/piezas/avisos';
@@ -127,11 +127,10 @@ function Cuerpo() {
     const valores = paraApuntar(actual);
     actual.cambiar((l) => marcarHecha(l, indice, valores));
     setElegida(null);
-    const quedan = linea.series.some((s, i) => i !== indice && !s.hecha) || siguiente !== null;
-    /* Calentar no se descansa, y después del cardio tampoco hay nada que esperar. */
-    if (serie.tipo === 'calentamiento' || modo === 'cardio' || !quedan) return;
+    const toca = modo !== 'cardio' && tocaDescansar(entreno, linea, indice);
     const comienzo = Date.now();
-    estado.descansar({ entrenoId: entreno.id, lineaId: linea.id, serie: indice, comienzo, fin: comienzo + linea.descanso * 1000 });
+    /* Si no toca se quita el que hubiera: la serie a la que esperaba ya está hecha. */
+    estado.descansar(toca ? { entrenoId: entreno.id, lineaId: linea.id, serie: indice, comienzo, fin: comienzo + linea.descanso * 1000 } : null);
   };
   const seguir = (id: string) => {
     setElegida(null);

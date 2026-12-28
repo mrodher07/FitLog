@@ -136,6 +136,17 @@ export function siguienteLinea(entreno: Entreno, lineaId: string): EjercicioDelE
   return orden.find((l) => seriePendiente(l) !== null) ?? null;
 }
 
+/**
+ * Si después de una serie toca descansar. Calentar no cansa, una descendente va seguida de la
+ * anterior —en eso consiste—, y tras la última del entreno no hay nada que esperar.
+ */
+export function tocaDescansar(entreno: Entreno, linea: EjercicioDelEntreno, indice: number): boolean {
+  if (linea.series[indice]?.tipo === 'calentamiento') return false;
+  const siguiente = linea.series.find((s, i) => i !== indice && !s.hecha);
+  if (siguiente) return siguiente.tipo !== 'descendente';
+  return siguienteLinea(entreno, linea.id) !== null;
+}
+
 /** El calentamiento no gasta número: la primera es la primera en serio. */
 const numeroDeSerie = (linea: EjercicioDelEntreno, indice: number) =>
   linea.series.slice(0, indice + 1).filter((s) => s.tipo !== 'calentamiento').length;
