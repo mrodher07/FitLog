@@ -24,7 +24,7 @@ import {
 import { textoDeSerie } from '@/motor/textos';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
-import { Boton, BotonDeIcono, Campo, Ficha, Toque } from '@/piezas/controles';
+import { Boton, BotonDeIcono, Campo, Ficha, guardarLoEscrito, Toque } from '@/piezas/controles';
 import { confirmar, pedirNumero } from '@/piezas/pedir';
 import { Opciones } from '../ejercicios/Crear';
 import { elegirEjercicios } from '../ejercicios/Elegir';
@@ -321,7 +321,18 @@ export function Lugares({ valor, alElegir }: { valor: string | undefined; alEleg
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {sitios.map((s) => {
           const puesto = valor?.toLowerCase() === s.toLowerCase();
-          return <Ficha key={s} texto={s} puesta={puesto} onPress={() => alElegir(puesto ? undefined : s)} />;
+          return (
+            <Ficha
+              key={s}
+              texto={s}
+              puesta={puesto}
+              onPress={() => {
+                /* Vale lo último que se ha hecho: si no, al cerrar ganaría lo que quedara escrito abajo. */
+                guardarLoEscrito();
+                alElegir(puesto ? undefined : s);
+              }}
+            />
+          );
         })}
       </View>
       <Campo valor="" vaciarAlGuardar placeholder="Otro sitio" accessibilityLabel="Otro sitio" maxLength={40} alGuardar={(t) => t.trim() && alElegir(t.trim())} />
