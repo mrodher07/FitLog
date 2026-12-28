@@ -31,10 +31,9 @@ on:
       - '.github/workflows/expo.yml'
   workflow_dispatch:
 
-# Mientras se pone a punto, cada subida se prueba entera aunque llegue otra detrás. Después, con
-# `expo-${{ github.ref }}` a secas, una nueva cortará a la anterior, que ya no interesa.
+# Si llega otra subida, la anterior ya no interesa.
 concurrency:
-  group: expo-${{ github.ref }}-${{ github.sha }}
+  group: expo-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -146,8 +145,6 @@ jobs:
         api: [36, 29]
     name: probar (Android ${{ matrix.api == 36 && 16 || 10 }})
     timeout-minutes: 50
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -190,17 +187,6 @@ jobs:
           path: capturas
           retention-days: 14
 
-      # Mientras se pone a punto, también en un borrador de Release, que sólo ve el dueño.
-      - name: Dejar las capturas a mano
-        if: success() || failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -n "$(ls capturas 2>/dev/null)" ] || exit 0
-          (cd capturas && zip -q ../capturas-${{ matrix.api }}.zip *)
-          gh release view capturas >/dev/null 2>&1 || gh release create capturas --draft --title 'Capturas de la prueba' --notes 'Se puede borrar.'
-          gh release upload capturas capturas-${{ matrix.api }}.zip --clobber
-
   publicar:
     needs: [comprobar, probar]
     # Lo que llega al móvil sale de `main`. Mientras esto esté a prueba, también de la rama en la
@@ -240,7 +226,7 @@ jobs:
 
           **[Descargar fitlog-expo.apk](https://github.com/${GITHUB_REPOSITORY}/releases/download/expo/fitlog-expo.apk)** ($(du -m fitlog-expo.apk | cut -f1) MB, para cualquier móvil de los últimos años)
 
-          Se instala encima de la que ya tienes y se trae tus entrenos, tus rutinas y tus ajustes. Antes guarda una copia desde Ajustes: para volver a la anterior hay que desinstalar ésta.
+          Se instala encima de la que ya tienes y se trae tus entrenos, tus rutinas y tus ajustes. Antes guarda una copia desde Ajustes: para volver a la anterior hay que desinstalar ésta. Si tu móvil es un Android 10, reinícialo una vez después.
 
           $como
           TEXTO
