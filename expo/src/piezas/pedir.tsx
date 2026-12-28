@@ -1,8 +1,7 @@
-/** Lo que se pregunta: un número, un sí o un no. Y lo que se dice sin preguntar. */
+/** Lo que se pregunta: un número, un sí o un no. */
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icono } from '@/diseno/iconos';
 import { useColores } from '@/diseno/tema';
 import { Numero, Texto } from '@/diseno/texto';
@@ -122,62 +121,6 @@ export const confirmar = ({ titulo, texto, si, no = 'Cancelar', tranquilo, alCon
     </Hoja>,
   );
 
-// ─────────────────────── Un aviso que se va solo ───────────────────────
-
-interface Aviso {
-  texto: string;
-  /** Para deshacer o para ir a ver lo que se acaba de hacer. */
-  accion?: { nombre: string; alTocar: () => void };
-}
-
-let actual: Aviso | null = null;
-let espera: ReturnType<typeof setTimeout> | undefined;
-const oyentes = new Set<() => void>();
-const poner = (aviso: Aviso | null) => {
-  actual = aviso;
-  for (const avisar of oyentes) avisar();
-};
-
-export function decir(texto: string, accion?: Aviso['accion']) {
-  clearTimeout(espera);
-  poner({ texto, accion });
-  espera = setTimeout(() => poner(null), accion ? 6000 : 3500);
-}
-
-export function Avisos({ abajo }: { abajo: number }) {
-  const c = useColores();
-  const margen = useSafeAreaInsets();
-  const aviso = useSyncExternalStore(
-    (avisar) => {
-      oyentes.add(avisar);
-      return () => void oyentes.delete(avisar);
-    },
-    () => actual,
-    () => actual,
-  );
-  if (!aviso) return null;
-  return (
-    <View pointerEvents="box-none" style={[estilos.capaDeAviso, { bottom: abajo + margen.bottom + 12 }]}>
-      <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[estilos.aviso, { backgroundColor: c.texto }]}>
-        <Texto papel="notaFuerte" style={{ color: c.fondo, flex: 1, fontSize: 15, lineHeight: 20 }}>{aviso.texto}</Texto>
-        {aviso.accion ? (
-          <Toque
-            hitSlop={12}
-            onPress={() => {
-              poner(null);
-              aviso.accion?.alTocar();
-            }}
-          >
-            <Texto papel="notaFuerte" style={{ color: c.oscuro ? '#456100' : '#A9DC12', fontSize: 15, lineHeight: 20 }}>
-              {aviso.accion.nombre}
-            </Texto>
-          </Toque>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
 /** Un número con su nombre debajo. */
 export function Dato({ numero, nombre, nota, bueno }: { numero: string; nombre: string; nota?: string; bueno?: boolean }) {
   return (
@@ -206,10 +149,7 @@ export function Datos({ datos }: { datos: { numero: string; nombre: string; nota
   );
 }
 
-
 const estilos = StyleSheet.create({
   visor: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8, paddingBottom: 14 },
   tecla: { flex: 1, height: 58, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  capaDeAviso: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
-  aviso: { flexDirection: 'row', alignItems: 'center', gap: 16, maxWidth: 520, width: '100%', minHeight: 50, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14 },
 });

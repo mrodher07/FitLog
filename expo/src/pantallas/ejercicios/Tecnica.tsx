@@ -6,8 +6,8 @@ import { tecnicaDe, videoDe } from '@comun/datos/tecnica';
 import { Texto } from '@/diseno/texto';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
+import { decir } from '@/piezas/avisos';
 import { Boton } from '@/piezas/controles';
-import { decir } from '@/piezas/pedir';
 
 function Parte({ titulo, texto, aviso }: { titulo: string; texto: string; aviso?: boolean }) {
   return (

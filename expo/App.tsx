@@ -22,8 +22,8 @@ import { Abajo } from '@/pantallas/Pantalla';
 import { Progreso } from '@/pantallas/progreso/Progreso';
 import { Rutinas } from '@/pantallas/rutinas/Rutinas';
 import { Semana } from '@/pantallas/semana/Semana';
+import { Avisos, decir } from '@/piezas/avisos';
 import { Boton } from '@/piezas/controles';
-import { Avisos, decir } from '@/piezas/pedir';
 import { useVersion } from '@/sistema/actualizaciones';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -98,7 +98,7 @@ function Dentro() {
             <Nav />
           </View>
         </Capas>
-        <Avisos abajo={paginas.some((p) => !p.saliendo) ? 90 : abajo - margen.bottom} />
+        <Avisos abajo={abajo} />
       </Abajo>
     </ContextoDeVersion>
   );

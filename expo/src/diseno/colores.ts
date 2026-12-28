@@ -92,9 +92,3 @@ export const CLARO: Colores = {
   filoDeDisco: 'rgba(20,24,29,0.35)',
   velo: 'rgba(20,24,29,0.45)',
 };
-
-/** Las dos series de la comparación por grupos. Validadas para daltonismo sobre cada fondo. */
-export const SERIES: Record<'oscuro' | 'claro', { ahora: string; antes: string }> = {
-  oscuro: { ahora: '#A9DC12', antes: '#6F7B88' },
-  claro: { ahora: '#5C8000', antes: '#8D968A' },
-};

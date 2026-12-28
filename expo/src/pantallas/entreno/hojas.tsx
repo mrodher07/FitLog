@@ -7,7 +7,7 @@ import { formatoDuracion } from '@comun/motor/fechas';
 import { Icono } from '@/diseno/iconos';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
-import { estado, useFoto } from '@/estado/usar';
+import { estado, useFoto, useUltimaVez } from '@/estado/usar';
 import { aparatoDe, CARGAS } from '@/motor/aparato';
 import { BARRAS, PLACAS } from '@/motor/discos';
 import { kilos } from '@/motor/numeros';
@@ -28,7 +28,7 @@ import { Boton, BotonDeIcono, Campo, Ficha, Toque } from '@/piezas/controles';
 import { confirmar, pedirNumero } from '@/piezas/pedir';
 import { Opciones } from '../ejercicios/Crear';
 import { elegirEjercicios } from '../ejercicios/Elegir';
-import { cambiarMaterial } from './usarEntreno';
+import { cambiarMaterial, valoresDe } from './usarEntreno';
 
 export const ESFUERZOS = [6, 7, 8, 9, 10] as const;
 export const DESCANSOS = [60, 90, 120, 180, 240] as const;
@@ -61,19 +61,20 @@ export function anadirAlEntreno(alAnadir?: () => void) {
 
 function HojaDeSerie({ lineaId, serie: indice }: { lineaId: string; serie: number }) {
   const c = useColores();
-  const { porId } = useFoto();
+  const foto = useFoto();
   const linea = useLinea(lineaId);
+  const ultima = useUltimaVez(linea?.ejercicioId);
   const serie = linea?.series[indice];
-  if (!linea || !serie) return null;
-  const ejercicio = porId.get(linea.ejercicioId);
+  if (!linea || !serie || !foto.enCurso) return null;
+  const { ejercicio, valores } = valoresDe(foto, foto.enCurso, linea, indice, ultima);
   const cambiar = (cambio: Parameters<typeof cambiarSerie>[2]) =>
     cambiarEnCurso((e) => cambiarLinea(e, lineaId, (l) => cambiarSerie(l, indice, cambio)));
-  const esCardio = ejercicio?.grupo === 'Cardio';
+  const esCardio = ejercicio.grupo === 'Cardio';
 
   return (
     <Hoja
       titulo={rotuloDeSerie(linea, indice)}
-      nota={ejercicio ? textoDeSerie(serie, ejercicio.medida) : undefined}
+      nota={textoDeSerie(serie.hecha ? serie : valores, ejercicio.medida)}
       pie={
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {serie.hecha ? (

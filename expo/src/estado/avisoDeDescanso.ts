@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { siguienteEnTexto } from '@/pantallas/entreno/Descanso';
-import { decir } from '@/piezas/pedir';
+import { decir } from '@/piezas/avisos';
 import { avisarA, callar, pedirPermiso, recoger, tengoPermiso } from '@/sistema/avisos';
 import { finDelDescanso } from '@/sistema/vibrar';
 import { estado, useFoto } from './usar';

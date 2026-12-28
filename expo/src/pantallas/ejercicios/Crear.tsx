@@ -7,8 +7,8 @@ import { Texto } from '@/diseno/texto';
 import { estado } from '@/estado/usar';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
+import { decir } from '@/piezas/avisos';
 import { Boton, Campo, Ficha, Interruptor } from '@/piezas/controles';
-import { decir } from '@/piezas/pedir';
 import { enMayuscula } from './Lista';
 
 const MEDIDAS: { medida: Medida; nombre: string }[] = [

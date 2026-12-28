@@ -1,6 +1,5 @@
 /** El centro de la pantalla del entreno: el peso puesto en su sitio, y cómo cambiarlo. */
 
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ritmoDe, velocidadDe } from '@comun/motor/entreno';
 import { Icono } from '@/diseno/iconos';
@@ -335,12 +334,6 @@ function Cardio({
       ) : null}
     </View>
   );
-}
-
-/** Lo que mide de alto un hueco de la pantalla, para repartir lo que haya. */
-export function useAlto() {
-  const [alto, setAlto] = useState(0);
-  return [alto, (e: { nativeEvent: { layout: { height: number } } }) => setAlto(Math.round(e.nativeEvent.layout.height))] as const;
 }
 
 const estilos = StyleSheet.create({

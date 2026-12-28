@@ -18,6 +18,7 @@ import { useVersionActual } from '@/estado/version';
 import { abrirDescarga } from '@/sistema/actualizaciones';
 import { avisoDeCopia, comparado, enFrase, rangoDeSemana, resumenParaCompartir, textoDeSubida } from '@/motor/textos';
 import { navegacion } from '@/navegacion/pila';
+import { useHuecoDeAvisos } from '@/piezas/avisos';
 import { Boton, BotonDeIcono, Toque } from '@/piezas/controles';
 import { BarraDeVolumen, DiscoDeFrente, type PlacaDeBarra } from '@/piezas/hierro';
 import { Datos } from '@/piezas/pedir';
@@ -30,6 +31,8 @@ import { Titulo, useAbajo } from '../Pantalla';
 import { empezarDia } from '../rutinas/Rutina';
 
 const SUBIDAS_A_LA_VISTA = 4;
+/** El botón de empezar, con su aire. */
+const ALTO_DE_LLAMADA = 78;
 
 export function Semana() {
   const c = useColores();
@@ -37,6 +40,7 @@ export function Semana() {
   const abajo = useAbajo();
   const { hechos, catalogo, porId, datos, enCurso, traidos, falloAlGuardar } = useFoto();
   const version = useVersionActual();
+  useHuecoDeAvisos(enCurso ? abajo : abajo + ALTO_DE_LLAMADA);
   const [atras, setAtras] = useState(0);
   const [todas, setTodas] = useState(false);
   const deHoy = hoy();

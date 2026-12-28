@@ -13,8 +13,9 @@ import { cifra, contar } from '@/motor/numeros';
 import { textoDeUltimaCopia } from '@/motor/textos';
 import { Pagina } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
+import { decir } from '@/piezas/avisos';
 import { Boton, Campo, Interruptor, Selector } from '@/piezas/controles';
-import { confirmar, decir } from '@/piezas/pedir';
+import { confirmar } from '@/piezas/pedir';
 import { abrirDescarga } from '@/sistema/actualizaciones';
 import { pedirPermiso } from '@/sistema/avisos';
 import { Descansos } from '../entreno/hojas';
@@ -130,7 +131,7 @@ function Ajustes() {
 }
 
 const ESTADO_DE_VERSION = {
-  apagada: 'Esta es una versión de pruebas: no se actualiza sola.',
+  apagada: 'Esta todavía no se actualiza sola. Cuando haya una que sí, te aviso aquí.',
   'al-dia': 'Tienes la última.',
   buscando: 'Buscando…',
   bajando: 'Bajando la nueva…',

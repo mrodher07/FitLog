@@ -10,8 +10,8 @@ import { kilos } from '@/motor/numeros';
 import { nombreCorto } from '@/motor/textos';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
+import { decir } from '@/piezas/avisos';
 import { Boton, Campo } from '@/piezas/controles';
-import { decir } from '@/piezas/pedir';
 import { Opciones } from '../ejercicios/Crear';
 import { abrirRutina } from './Rutina';
 

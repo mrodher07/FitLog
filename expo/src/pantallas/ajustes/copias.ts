@@ -3,7 +3,8 @@
 import { hoy } from '@comun/motor/fechas';
 import { estado } from '@/estado/usar';
 import { contar } from '@/motor/numeros';
-import { confirmar, decir } from '@/piezas/pedir';
+import { decir } from '@/piezas/avisos';
+import { confirmar } from '@/piezas/pedir';
 import { elegirCopia, enviar, guardarFuera } from '@/sistema/archivos';
 
 const nombre = () => `fitlog-${hoy()}.json`;

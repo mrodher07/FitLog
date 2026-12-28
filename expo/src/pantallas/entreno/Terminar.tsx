@@ -22,21 +22,34 @@ import { cifra, contar, kilos, volumen } from '@/motor/numeros';
 import { nombreCorto, resumenDeEntreno } from '@/motor/textos';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
+import { useHuecoDeAvisos } from '@/piezas/avisos';
 import { Boton } from '@/piezas/controles';
 import { BarraDeVolumen, DiscoDeFrente, type PlacaDeBarra } from '@/piezas/hierro';
+import { useAlto } from '@/piezas/medir';
 import { Datos } from '@/piezas/pedir';
 import { guardarComoRutina } from '../rutinas/GuardarComoRutina';
 import { descartar } from './hojas';
 
-/** Los tres números de un entreno: kilos si los hubo, y si no, minutos. */
+/** Los tres números de un entreno: kilos y series si los hubo; si sólo fue cardio, lo recorrido. */
 export function datosDeEntreno(e: Entreno, catalogo: readonly Ejercicio[]) {
-  const v = volumen(volumenDeEntreno(e));
+  const kg = volumenDeEntreno(e);
+  const v = volumen(kg);
   const cardio = resumenDeCardio([e], catalogo);
-  const datos = [{ numero: cifra(seriesHechas(e)), nombre: seriesHechas(e) === 1 ? 'serie' : 'series' }];
-  if (volumenDeEntreno(e) > 0) datos.unshift({ numero: v.numero, nombre: `${v.unidad} movidos` });
-  if (cardio.hayAlgo) datos.push({ numero: cifra(cardio.minutos), nombre: 'min de cardio' });
-  else datos.push({ numero: cifra(Math.max(1, Math.round(duracionEnSegundos(e) / 60))), nombre: 'minutos' });
-  return datos;
+  const series = seriesHechas(e);
+  const minutos = { numero: cifra(cardio.minutos), nombre: 'min de cardio' };
+  const deCardio = new Set(catalogo.filter((x) => x.grupo === 'Cardio').map((x) => x.id));
+  if (cardio.hayAlgo && e.ejercicios.every((l) => deCardio.has(l.ejercicioId) || !l.series.some(serieCuenta))) {
+    return [
+      minutos,
+      ...(cardio.kilometros > 0 ? [{ numero: kilos(Math.round(cardio.kilometros * 10) / 10), nombre: 'km' }] : []),
+      ...(cardio.calorias > 0 ? [{ numero: cifra(cardio.calorias), nombre: 'kcal' }] : []),
+    ];
+  }
+  return [
+    ...(kg > 0 ? [{ numero: v.numero, nombre: `${v.unidad} movidos` }] : []),
+    { numero: cifra(series), nombre: series === 1 ? 'serie' : 'series' },
+    cardio.hayAlgo ? minutos : { numero: cifra(Math.max(1, Math.round(duracionEnSegundos(e) / 60))), nombre: 'minutos' },
+  ];
 }
 
 /** Un disco por ejercicio, más grande cuanto más se movió. */
@@ -143,6 +156,8 @@ function Hecho({ id, batidos }: { id: string; batidos: RecordBatido[] }) {
   const margen = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { hechos, catalogo, porId } = useFoto();
+  const [pie, medirPie] = useAlto();
+  useHuecoDeAvisos(margen.bottom + 16 + pie);
   const e = hechos.find((x) => x.id === id);
   if (!e) return null;
   const suelto = !e.rutinaId;
@@ -163,7 +178,7 @@ function Hecho({ id, batidos }: { id: string; batidos: RecordBatido[] }) {
           </View>
         ) : null}
       </View>
-      <View style={{ paddingHorizontal: 20, gap: 10, paddingTop: 16 }}>
+      <View onLayout={medirPie} style={{ paddingHorizontal: 20, gap: 10, paddingTop: 16 }}>
         <Boton texto="Listo" tono="principal" grande onPress={() => navegacion.cerrarPagina()} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Boton

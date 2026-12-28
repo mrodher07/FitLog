@@ -11,9 +11,10 @@ import { estado, useFoto } from '@/estado/usar';
 import { kilos } from '@/motor/numeros';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
+import { decir } from '@/piezas/avisos';
 import { Boton, BotonDeIcono, Campo, Ficha, Toque } from '@/piezas/controles';
 import { Linea } from '@/piezas/graficos';
-import { confirmar, decir, pedirNumero } from '@/piezas/pedir';
+import { confirmar, pedirNumero } from '@/piezas/pedir';
 import { Tira } from '../ejercicios/Lista';
 
 const enTexto = (m: Medida, clave: CampoDelCuerpo) => {

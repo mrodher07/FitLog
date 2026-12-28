@@ -17,7 +17,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
+import { useHuecoDeAvisos } from '@/piezas/avisos';
 import { BotonDeIcono } from '@/piezas/controles';
+import { useAlto } from '@/piezas/medir';
 import { useValor } from '@/piezas/movimiento';
 import { navegacion, type Capa } from './pila';
 
@@ -199,6 +201,8 @@ export function Pagina({
 }) {
   const margen = useSafeAreaInsets();
   const teclado = useTeclado();
+  const [altoDelPie, medirPie] = useAlto();
+  useHuecoDeAvisos(teclado + (pie ? altoDelPie : margen.bottom));
   return (
     <View style={{ flex: 1, paddingTop: margen.top, paddingBottom: teclado }}>
       <View style={estilos.barraDeArriba}>
@@ -213,7 +217,7 @@ export function Pagina({
       >
         {children}
       </ScrollView>
-      {pie ? <View style={{ padding: 20, paddingTop: 12, paddingBottom: margen.bottom + 16 }}>{pie}</View> : null}
+      {pie ? <View onLayout={medirPie} style={{ padding: 20, paddingTop: 12, paddingBottom: margen.bottom + 16 }}>{pie}</View> : null}
     </View>
   );
 }

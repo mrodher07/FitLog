@@ -133,8 +133,10 @@ export function Selector<T extends string>({
   alElegir: (valor: T) => void;
 }) {
   const c = useColores();
+  /* Lo elegido es lo que sobresale, y en claro lo que sobresale es lo blanco. */
+  const [carril, elegida] = c.oscuro ? [c.panel, c.panelAlto] : [c.panelAlto, c.panel];
   return (
-    <View accessibilityRole="tablist" style={[estilos.selector, { backgroundColor: c.panel }]}>
+    <View accessibilityRole="tablist" style={[estilos.selector, { backgroundColor: carril }]}>
       {opciones.map((o) => {
         const puesta = o.valor === valor;
         return (
@@ -143,7 +145,7 @@ export function Selector<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: puesta }}
             onPress={() => alElegir(o.valor)}
-            style={[estilos.opcion, puesta && { backgroundColor: c.panelAlto }]}
+            style={[estilos.opcion, puesta && { backgroundColor: elegida }]}
           >
             <Texto papel="notaFuerte" color={puesta ? 'texto' : 'suave'} numberOfLines={1} style={{ fontSize: 15 }}>
               {o.nombre}

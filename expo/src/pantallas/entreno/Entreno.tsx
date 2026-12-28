@@ -12,11 +12,13 @@ import { estado, useFoto } from '@/estado/usar';
 import { anadirSerie, marcarHecha, rotuloDeSerie, serieEnFrase, seriePendiente, siguienteLinea, type Propuesta } from '@/motor/sesion';
 import { nombreCorto, serieCorta, textoDeSerie } from '@/motor/textos';
 import { navegacion } from '@/navegacion/pila';
+import { useHuecoDeAvisos } from '@/piezas/avisos';
 import { Boton, BotonDeIcono, Toque } from '@/piezas/controles';
+import { useAlto } from '@/piezas/medir';
 import { cuentaAtras, useAhora } from '@/piezas/tiempo';
 import { hecho, toque } from '@/sistema/vibrar';
 import { verTecnica } from '../ejercicios/Tecnica';
-import { Aparatos, useAlto } from './Aparatos';
+import { Aparatos } from './Aparatos';
 import { Descanso } from './Descanso';
 import { anadirAlEntreno, verEjercicioDelEntreno, verEntreno, verLista, verSerie } from './hojas';
 import { terminar } from './Terminar';
@@ -109,6 +111,8 @@ function Cuerpo() {
   const [elegida, setElegida] = useState<{ linea: string; serie: number } | null>(null);
   const [minimizado, setMinimizado] = useState(0);
   const [alto, medir] = useAlto();
+  const [pie, medirPie] = useAlto();
+  useHuecoDeAvisos(pie);
   const actual = useLineaActual(elegida);
   if (!actual) return null;
   const { entreno, linea, indice, ejercicio, modo } = actual;
@@ -174,7 +178,7 @@ function Cuerpo() {
         <Casillas actual={actual} alElegir={(i) => setElegida({ linea: linea.id, serie: i })} />
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: margen.bottom + 16, gap: 10 }}>
+      <View onLayout={medirPie} style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: margen.bottom + 16, gap: 10 }}>
         {descanso && !enGrande ? <DescansoEnLinea alAbrir={() => setMinimizado(0)} /> : null}
         <Boton texto={boton.texto} tono={descanso && !enGrande ? 'normal' : 'principal'} grande onPress={boton.alTocar} />
       </View>

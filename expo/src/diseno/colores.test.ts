@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DISCOS } from '@/motor/discos';
-import { CLARO, OSCURO, SERIES, type Colores } from './colores';
+import { CLARO, OSCURO, type Colores } from './colores';
 
 const canal = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 function luz(hex: string): number {
@@ -13,7 +13,7 @@ function contraste(a: string, b: string): number {
   return (clara + 0.05) / (oscura + 0.05);
 }
 
-describe.each([['oscuro', OSCURO], ['claro', CLARO]] as [string, Colores][])('el tema %s', (nombre, c) => {
+describe.each([['oscuro', OSCURO], ['claro', CLARO]] as [string, Colores][])('el tema %s', (_nombre, c) => {
   it('todo texto se lee sobre los fondos en los que se pone', () => {
     const parejas: [keyof Colores, (keyof Colores)[]][] = [
       ['texto', ['fondo', 'panel', 'panelAlto', 'acentoApagado', 'peligroFondo', 'placaLibre']],
@@ -35,11 +35,6 @@ describe.each([['oscuro', OSCURO], ['claro', CLARO]] as [string, Colores][])('el
   it('los bordes de lo que se toca se distinguen del fondo', () => {
     expect(contraste(c.lineaFuerte, c.fondo)).toBeGreaterThanOrEqual(2);
     expect(contraste(c.hierro, c.fondo)).toBeGreaterThanOrEqual(3);
-  });
-
-  it('las dos series de los gráficos se ven sobre su panel', () => {
-    const s = SERIES[nombre as 'oscuro' | 'claro'];
-    for (const color of [s.ahora, s.antes]) expect(contraste(color, c.panel)).toBeGreaterThanOrEqual(3);
   });
 });
 

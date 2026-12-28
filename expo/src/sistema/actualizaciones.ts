@@ -12,6 +12,7 @@
  * vez, y `hayQueInstalar` lo avisa.
  */
 
+import { nativeBuildVersion } from 'expo-application';
 import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
@@ -21,7 +22,7 @@ const RATO_LARGO = 30 * 60_000;
 /** No se mira más de una vez cada tanto, por mucho que se entre y se salga. */
 const ENTRE_MIRADAS = 60 * 60_000;
 
-/** Lo que publica GitHub al lado del instalador: para qué parte de Android es. */
+/** Lo que publica GitHub al lado del instalador: su número y para qué parte de Android es. */
 const FICHA = 'https://github.com/mrodher07/FitLog/releases/download/expo/version.json';
 export const PAGINA_DE_DESCARGA = 'https://github.com/mrodher07/FitLog/releases/tag/expo';
 
@@ -35,13 +36,19 @@ export interface Version {
   aplicar: () => Promise<void>;
 }
 
-/** Si la parte de Android que hay instalada ya no es la que reciben las versiones nuevas. */
+/**
+ * Si la parte de Android que hay instalada ya no es la que reciben las versiones nuevas. No basta
+ * con que haya un instalador más nuevo: si por debajo es el mismo, las novedades llegan solas y
+ * pedir que se instale sería dar trabajo por nada.
+ */
 async function hayQueInstalar(): Promise<boolean> {
+  if (__DEV__) return false;
   try {
     const respuesta = await fetch(FICHA, { cache: 'no-store' });
     if (!respuesta.ok) return false;
-    const { base } = (await respuesta.json()) as { base?: string };
-    return Boolean(base) && Boolean(Updates.runtimeVersion) && base !== Updates.runtimeVersion;
+    const { numero, base } = (await respuesta.json()) as { numero?: number; base?: string };
+    const masNuevo = (numero ?? 0) > Number(nativeBuildVersion ?? Infinity);
+    return masNuevo && (!Updates.runtimeVersion || base !== Updates.runtimeVersion);
   } catch {
     /* Sin cobertura no se sabe, y no saberlo no es motivo para dar la lata. */
     return false;
@@ -65,8 +72,11 @@ export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean
   }, [antesDeCambiar]);
 
   const buscar = useCallback(async () => {
-    if (!Updates.isEnabled) return;
     ultimaMirada.current = Date.now();
+    if (!Updates.isEnabled) {
+      setInstalar(await hayQueInstalar());
+      return;
+    }
     try {
       const { isAvailable } = await Updates.checkForUpdateAsync();
       if (isAvailable) await Updates.fetchUpdateAsync();
@@ -78,7 +88,7 @@ export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean
 
   /* Al abrir ya mira Expo por su cuenta; aquí sólo se comprueba lo que Expo no puede saber. */
   useEffect(() => {
-    if (Updates.isEnabled) void hayQueInstalar().then(setInstalar);
+    void hayQueInstalar().then(setInstalar);
   }, []);
 
   useEffect(() => {
@@ -96,7 +106,7 @@ export function useVersion(antesDeCambiar: () => Promise<void>, ocupado: boolean
   }, [isUpdatePending, ocupado, aplicar, buscar]);
 
   let estado: EstadoDeVersion = 'al-dia';
-  if (!Updates.isEnabled) estado = 'apagada';
+  if (!Updates.isEnabled) estado = instalar ? 'instalar' : 'apagada';
   else if (isUpdatePending) estado = 'lista';
   else if (isDownloading) estado = 'bajando';
   else if (isChecking) estado = 'buscando';
