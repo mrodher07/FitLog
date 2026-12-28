@@ -45,6 +45,10 @@ export const discoAntiguo: DiscoAntiguo = {
     const f = new File(deFlutter, archivo);
     return f.exists ? f.text() : null;
   },
+  async borrar(archivo) {
+    const f = new File(deFlutter, archivo);
+    if (f.exists) f.delete();
+  },
 };
 
 /**

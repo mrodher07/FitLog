@@ -379,6 +379,7 @@ await paso('Borrarlo todo y recuperarlo de la copia', async () => {
   await tocar('Borrarlo todo');
   await dormir(1500);
   exigir(guardados().length === 0, 'No se ha borrado');
+  exigir(shell(`ls /data/data/${APP}/app_flutter | grep -c json || true`) === '0', 'Quedan archivos de la aplicación anterior');
   await abrir();
   await dormir(2500);
   foto('vacia');

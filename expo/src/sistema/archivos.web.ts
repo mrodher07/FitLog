@@ -28,6 +28,9 @@ export const discoAntiguo: DiscoAntiguo = {
   async leer(archivo) {
     return localStorage.getItem(`app_flutter/${archivo}`);
   },
+  async borrar(archivo) {
+    localStorage.removeItem(`app_flutter/${archivo}`);
+  },
 };
 
 export async function guardarFuera(nombre: string, texto: string): Promise<boolean> {

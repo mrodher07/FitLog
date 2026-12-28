@@ -100,12 +100,14 @@ describe('la primera vez que se abre', () => {
     expect(datos.rutinas).toEqual([]);
   });
 
-  it('empezar de cero no resucita lo de la versión anterior', async () => {
+  it('empezar de cero se lleva también lo de la versión anterior', async () => {
     const disco = discoDeMemoria();
     const antiguo = deFlutter([entreno('a')]);
     await abrir(disco, antiguo);
-    expect(await vaciar(disco)).toEqual(DATOS_VACIOS);
-    expect((await abrir(disco, antiguo)).datos).toEqual(DATOS_VACIOS);
+    expect(await vaciar(disco, antiguo)).toEqual(DATOS_VACIOS);
+    expect(Object.keys(antiguo.archivos)).toEqual([]);
+    expect(Object.keys(disco.archivos)).toEqual(['migracion.json']);
+    expect((await abrir(disco, deFlutter([entreno('a')]))).datos).toEqual(DATOS_VACIOS);
   });
 });
 

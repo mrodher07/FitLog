@@ -16,8 +16,8 @@ import { arreglarTildesEn } from './tildes';
 export const COLECCIONES = ['entrenos', 'rutinas', 'ejercicios', 'medidas', 'ajustes'] as const;
 export type Coleccion = (typeof COLECCIONES)[number];
 
-/** La carpeta de la aplicación anterior, de la que sólo se lee. */
-export type DiscoAntiguo = Pick<Disco, 'leer'>;
+/** La carpeta de la aplicación anterior. Se lee, y sólo se borra si se pide borrarlo todo. */
+export type DiscoAntiguo = Pick<Disco, 'leer' | 'borrar'>;
 
 async function leerTodo(disco: DiscoAntiguo): Promise<Record<Coleccion, unknown>> {
   const partes = await Promise.all(COLECCIONES.map((nombre) => leerSuelto(disco, nombre)));
@@ -93,8 +93,14 @@ export async function asentar(disco: Disco, { datos, traidos }: Apertura): Promi
   await guardarJson(disco, 'migracion', { cuando: new Date().toISOString(), entrenos: traidos });
 }
 
-/** Empezar de cero. La marca de la migración se queda, o volvería a traerse todo al abrir. */
-export async function vaciar(disco: Disco): Promise<Datos> {
-  for (const nombre of COLECCIONES) await borrarJson(disco, nombre);
+/**
+ * Empezar de cero. Se borra también lo que dejó la aplicación anterior: no se ve, pero sigue
+ * siendo suyo, y quien toca «borrarlo todo» entiende todo. La marca de la migración se queda.
+ */
+export async function vaciar(disco: Disco, antiguo?: DiscoAntiguo): Promise<Datos> {
+  for (const nombre of COLECCIONES) {
+    await borrarJson(disco, nombre);
+    await antiguo?.borrar(`${nombre}.json`);
+  }
   return DATOS_VACIOS;
 }

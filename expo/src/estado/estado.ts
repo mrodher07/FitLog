@@ -289,7 +289,7 @@ export function crearEstado(disco: Disco, antiguo?: DiscoAntiguo, retardo = 400)
       pendientes.clear();
       poner({ datos: DATOS_VACIOS, ...catalogoDe([]), enCurso: null, hechos: [], sesion: SESION_VACIA });
       await encolar(async () => {
-        await vaciar(disco);
+        await vaciar(disco, antiguo);
       });
     },
   };
