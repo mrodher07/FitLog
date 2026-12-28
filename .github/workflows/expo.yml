@@ -133,6 +133,8 @@ jobs:
           name: ${{ matrix.para }}
           path: salida
           retention-days: 14
+          # Al relanzar una ejecución siguen ahí los de la vez anterior, y sin esto se niega a guardar.
+          overwrite: true
 
   probar:
     needs: compilar
@@ -186,6 +188,7 @@ jobs:
           name: capturas-${{ matrix.api }}
           path: capturas
           retention-days: 14
+          overwrite: true
 
   publicar:
     needs: [comprobar, probar]
