@@ -70,6 +70,11 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Fijada a propósito. Con «la última estable» la compilación dependía del día: en
+          # diciembre de 2026 salió Flutter 3.50, que da por anticuado `material.dart` —la
+          # base de todas las pantallas—, y el análisis pasó a fallar sin que nadie hubiera
+          # tocado una línea. Subirla es una decisión, no algo que pase solo.
+          flutter-version: '3.47.9'
           cache: true
 
       - name: Dependencias
