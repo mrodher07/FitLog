@@ -35,13 +35,20 @@ const HUECO_DE_CASILLAS = 8;
 const HUECO_DEL_CENTRO = 16;
 
 function PantallaEntreno() {
-  const { enCurso } = useFoto();
+  const { enCurso, sesion, datos } = useFoto();
   const margen = useSafeAreaInsets();
+  /** El descanso que se ha preferido ver pequeño. Con el siguiente se vuelve a empezar en grande. */
+  const [pequeno, setPequeno] = useState(0);
   if (!enCurso) return null;
+  const { descanso } = sesion;
+  const enGrande = descanso !== null && datos.ajustes.descansoEnGrande && pequeno !== descanso.comienzo;
   return (
-    <View style={{ flex: 1, paddingTop: margen.top }}>
-      <Cabecera entreno={enCurso} />
-      {enCurso.ejercicios.length === 0 ? <Vacio /> : <Cuerpo />}
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingTop: margen.top }} aria-hidden={enGrande}>
+        <Cabecera entreno={enCurso} />
+        {enCurso.ejercicios.length === 0 ? <Vacio /> : <Cuerpo enLinea={descanso !== null && !enGrande} alAgrandar={() => setPequeno(0)} />}
+      </View>
+      {enGrande ? <Descanso alMinimizar={() => setPequeno(descanso.comienzo)} /> : null}
     </View>
   );
 }
@@ -104,20 +111,18 @@ function paraApuntar({ valores }: LineaActual): Propuesta {
   return Object.fromEntries(Object.entries(valores).filter(([, v]) => v)) as Propuesta;
 }
 
-function Cuerpo() {
+/** `enLinea`: se está descansando, pero en una tira debajo de las series y no a pantalla completa. */
+function Cuerpo({ enLinea, alAgrandar }: { enLinea: boolean; alAgrandar: () => void }) {
   const foto = useFoto();
   const { width, height } = useWindowDimensions();
   const margen = useSafeAreaInsets();
   const [elegida, setElegida] = useState<{ linea: string; serie: number } | null>(null);
-  const [minimizado, setMinimizado] = useState(0);
   const [alto, medir] = useAlto();
   const [pie, medirPie] = useAlto();
   useHuecoDeAvisos(pie);
   const actual = useLineaActual(elegida);
   if (!actual) return null;
   const { entreno, linea, indice, ejercicio, modo } = actual;
-  const { descanso } = foto.sesion;
-  const { ajustes } = foto.datos;
   const serie = linea.series[indice];
   const pendiente = seriePendiente(linea);
   const siguiente = siguienteLinea(entreno, linea.id);
@@ -155,7 +160,6 @@ function Cuerpo() {
   const filas = Math.ceil((linea.series.length + 1) / 4);
   const altoDeCasillas = filas * ALTO_DE_CASILLA + (filas - 1) * HUECO_DE_CASILLAS;
 
-  const enGrande = descanso !== null && ajustes.descansoEnGrande && minimizado !== descanso.comienzo;
   return (
     <>
       <Tira entreno={entreno} actual={linea} />
@@ -178,10 +182,9 @@ function Cuerpo() {
       </ScrollView>
 
       <View onLayout={medirPie} style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: margen.bottom + 16, gap: 10 }}>
-        {descanso && !enGrande ? <DescansoEnLinea alAbrir={() => setMinimizado(0)} /> : null}
-        <Boton texto={boton.texto} tono={descanso && !enGrande ? 'normal' : 'principal'} grande onPress={boton.alTocar} />
+        {enLinea ? <DescansoEnLinea alAbrir={alAgrandar} /> : null}
+        <Boton texto={boton.texto} tono={enLinea ? 'normal' : 'principal'} grande onPress={boton.alTocar} />
       </View>
-      {enGrande ? <Descanso alMinimizar={() => setMinimizado(descanso.comienzo)} /> : null}
     </>
   );
 }
