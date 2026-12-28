@@ -5,11 +5,11 @@ import { View } from 'react-native';
 import { EQUIPOS, GRUPOS, idDeNombre, type Ejercicio, type Equipo, type Grupo, type Medida } from '@comun/datos/ejercicios';
 import { Texto } from '@/diseno/texto';
 import { estado } from '@/estado/usar';
+import { enMayuscula } from '@/motor/textos';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
 import { decir } from '@/piezas/avisos';
 import { Boton, Campo, Ficha, Interruptor } from '@/piezas/controles';
-import { enMayuscula } from './Lista';
 
 const MEDIDAS: { medida: Medida; nombre: string }[] = [
   { medida: 'peso-reps', nombre: 'Kilos y repeticiones' },

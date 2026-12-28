@@ -5,7 +5,7 @@ import { entrenoVacio, rutinaVacia } from '@comun/motor/rutinas';
 import { cifra, contar, kilos, leerNumero, volumen } from './numeros';
 import { loQueToca } from './plan';
 import { semanaDe, subidasDe } from './semana';
-import { comparado, datosDeEntreno, rangoDeSemana, resumenParaCompartir, serieCorta, textoDeSerie } from './textos';
+import { comparado, datosDeEntreno, queEs, rangoDeSemana, resumenParaCompartir, serieCorta, textoDeSerie } from './textos';
 
 const porId = new Map(EJERCICIOS.map((e) => [e.id, e]));
 const PRESS = 'press-de-banca-con-barra';
@@ -149,6 +149,11 @@ describe('los números de un entreno', () => {
     expect(numeros(e)).toEqual(['1.200 kg movidos', '2 series', '60 minutos']);
   });
 
+  it('un minuto es uno', () => {
+    const e = { ...entreno('2026-12-01', { [PRESS]: [hecha({ peso: 80, reps: 8 })] }), comienzo: '2026-12-01T18:00:00Z', fin: '2026-12-01T18:00:40Z' };
+    expect(numeros(e)).toEqual(['640 kg movidos', '1 serie', '1 minuto']);
+  });
+
   it('si hubo las dos cosas, los minutos son los de cardio', () => {
     const e = entreno('2026-12-01', { [PRESS]: [hecha({ peso: 80, reps: 8 })], [CINTA]: [enLaCinta] });
     expect(numeros(e).at(-1)).toBe('25 min de cardio');
@@ -163,5 +168,15 @@ describe('los números de un entreno', () => {
   it('un ejercicio de pesas sin hacer no cambia que sólo fuera cardio', () => {
     const e = entreno('2026-12-01', { [PRESS]: [{ hecha: false, tipo: 'normal', peso: 80, reps: 8 }], [CINTA]: [enLaCinta] });
     expect(numeros(e)[1]).toBe('5,2 km');
+  });
+});
+
+describe('qué es cada ejercicio', () => {
+  const de = (id: string) => queEs(EJERCICIOS.find((e) => e.id === id)!);
+
+  it('lo que trabaja y con qué se hace, sin decir dos veces la misma palabra', () => {
+    expect(de(PRESS)).toBe('Pecho · barra');
+    expect(de(CINTA)).toBe('Cardio');
+    expect(EJERCICIOS.map(queEs).filter((t) => /(\p{L}+) · \1$/iu.test(t))).toEqual([]);
   });
 });

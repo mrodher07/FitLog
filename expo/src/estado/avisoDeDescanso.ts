@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
+import { enMayuscula } from '@/motor/textos';
 import { siguienteEnTexto } from '@/pantallas/entreno/Descanso';
 import { decir } from '@/piezas/avisos';
 import { avisarA, callar, pedirPermiso, recoger, tengoPermiso } from '@/sistema/avisos';
@@ -27,7 +28,7 @@ async function programar(fin: number) {
   if (!siguePendiente()) return;
   const foto = estado.leer();
   const sigue = foto.sesion.descanso ? siguienteEnTexto(foto, foto.sesion.descanso) : null;
-  await avisarA(fin, sigue ? `${sigue.titulo}: ${sigue.numeros}` : 'A por la siguiente serie.', foto.datos.ajustes.avisoDescanso);
+  await avisarA(fin, sigue ? `${enMayuscula(sigue.titulo)}: ${sigue.numeros}` : 'A por la siguiente serie.', foto.datos.ajustes.avisoDescanso);
 }
 
 export function useAvisoDeDescanso() {

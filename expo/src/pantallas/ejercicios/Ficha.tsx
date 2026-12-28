@@ -9,7 +9,7 @@ import { Texto } from '@/diseno/texto';
 import { estado, useFoto } from '@/estado/usar';
 import { cifra, kilos } from '@/motor/numeros';
 import { anadirEjercicios } from '@/motor/sesion';
-import { textoDeSerie } from '@/motor/textos';
+import { enMayuscula, queEs, textoDeSerie } from '@/motor/textos';
 import { Pagina } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
 import { decir } from '@/piezas/avisos';
@@ -18,7 +18,6 @@ import { Linea } from '@/piezas/graficos';
 import { confirmar, Datos } from '@/piezas/pedir';
 import { abrirEntreno } from '../entreno/Entreno';
 import { verEntrenoHecho } from '../historial/VerEntreno';
-import { enMayuscula } from './Lista';
 import { Tecnica } from './Tecnica';
 
 export const abrirFicha = (id: string) => navegacion.abrirPagina(`ficha ${id}`, <Ficha id={id} />);
@@ -81,9 +80,7 @@ function Ficha({ id }: { id: string }) {
       <View style={{ gap: 26 }}>
         <View style={{ gap: 2 }}>
           <Texto papel="pagina" accessibilityRole="header" style={{ lineHeight: 38 }}>{ejercicio.nombre}</Texto>
-          <Texto color="suave">
-            {ejercicio.grupo} · {ejercicio.equipo}{ejercicio.unilateral ? ' · un lado cada vez' : ''}
-          </Texto>
+          <Texto color="suave">{queEs(ejercicio)}</Texto>
           {ejercicio.secundarios.length > 0 ? (
             <Texto color="suave">También trabaja {ejercicio.secundarios.map((s) => s.toLowerCase()).join(' y ')}</Texto>
           ) : null}

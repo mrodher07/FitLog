@@ -104,7 +104,7 @@ function Volumen() {
           <Texto papel="apartado">Cardio</Texto>
           <Datos
             datos={[
-              { numero: cifra(cardio.minutos), nombre: 'minutos' },
+              { numero: cifra(cardio.minutos), nombre: cardio.minutos === 1 ? 'minuto' : 'minutos' },
               { numero: cardio.kilometros > 0 ? kilos(Math.round(cardio.kilometros * 10) / 10) : '—', nombre: 'km' },
               { numero: cardio.calorias > 0 ? cifra(cardio.calorias) : '—', nombre: 'kcal' },
             ]}

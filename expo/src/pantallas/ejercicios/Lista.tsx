@@ -9,6 +9,7 @@ import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
 import { useFoto } from '@/estado/usar';
 import { contar } from '@/motor/numeros';
+import { enMayuscula, queEs } from '@/motor/textos';
 import { Campo, Ficha, Toque } from '@/piezas/controles';
 
 /** Cuántas veces se ha hecho cada uno, contando una por entreno. */
@@ -20,8 +21,6 @@ export function vecesDeCada(entrenos: Entreno[]): Map<string, number> {
   }
   return veces;
 }
-
-export const enMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function ListaDeEjercicios({
   elegidos,
@@ -128,7 +127,7 @@ export function ListaDeEjercicios({
             <View style={{ flex: 1, gap: 1 }}>
               <Texto numberOfLines={2}>{item.nombre}</Texto>
               <Texto papel="nota" color="suave" numberOfLines={1}>
-                {item.grupo} · {item.equipo}{item.unilateral ? ' · un lado cada vez' : ''}{item.propio ? ' · tuyo' : ''}
+                {queEs(item)}{item.propio ? ' · tuyo' : ''}
               </Texto>
             </View>
             {elegidos ? (

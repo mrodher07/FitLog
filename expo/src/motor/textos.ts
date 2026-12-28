@@ -146,6 +146,14 @@ export function enFrase(nombre: string): string {
   return /^\p{Lu}\p{Ll}/u.test(nombre) ? nombre.charAt(0).toLowerCase() + nombre.slice(1) : nombre;
 }
 
+export const enMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** «Pecho · barra». En los de cardio el grupo y el aparato se llaman igual, y con decirlo una vez basta. */
+export function queEs(e: Pick<Ejercicio, 'grupo' | 'equipo' | 'unilateral'>): string {
+  const partes = [e.grupo, e.equipo === e.grupo.toLowerCase() ? '' : e.equipo, e.unilateral ? 'un lado cada vez' : ''];
+  return partes.filter(Boolean).join(' · ');
+}
+
 /**
  * El nombre de un entreno sin la rutina delante. Se guardan como «Empuje, tirón y pierna · Pecho y
  * tríceps», y en un renglón de móvil eso se corta justo por lo que distingue a uno de otro.
@@ -176,9 +184,10 @@ export function datosDeEntreno(e: Entreno, catalogo: readonly Ejercicio[]) {
       ...(cardio.calorias > 0 ? [{ numero: cifra(cardio.calorias), nombre: 'kcal' }] : []),
     ];
   }
+  const duro = Math.max(1, Math.round(duracionEnSegundos(e) / 60));
   return [
     ...(kg > 0 ? [{ numero: v.numero, nombre: `${v.unidad} movidos` }] : []),
     { numero: cifra(series), nombre: series === 1 ? 'serie' : 'series' },
-    cardio.hayAlgo ? minutos : { numero: cifra(Math.max(1, Math.round(duracionEnSegundos(e) / 60))), nombre: 'minutos' },
+    cardio.hayAlgo ? minutos : { numero: cifra(duro), nombre: duro === 1 ? 'minuto' : 'minutos' },
   ];
 }
