@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["es.fitlog.guardarcomo.GuardarComoModule"]
+  }
+}

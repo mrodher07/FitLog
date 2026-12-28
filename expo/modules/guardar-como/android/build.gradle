@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'es.fitlog'
+version = '1.0.0'
+
+android {
+  namespace 'es.fitlog.guardarcomo'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}

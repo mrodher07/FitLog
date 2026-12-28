@@ -16,8 +16,8 @@ export async function guardarCopia() {
     if (!(await guardarFuera(nombre(), estado.copia()))) return;
     estado.apuntarCopia();
     decir('Copia guardada');
-  } catch (e) {
-    decir(`La copia no se ha guardado. ${motivo(e)}`);
+  } catch {
+    decir('La copia no se ha guardado. Prueba en otra carpeta, o envíala por otra aplicación.');
   }
 }
 
@@ -28,8 +28,8 @@ export async function guardarCopia() {
 export async function enviarCopia() {
   try {
     await enviar(nombre(), estado.copia());
-  } catch (e) {
-    decir(`No se ha podido enviar. ${motivo(e)}`);
+  } catch {
+    decir('No se ha podido enviar. Prueba a guardarla en el móvil.');
     return;
   }
   confirmar({
@@ -49,8 +49,8 @@ export async function restaurarCopia() {
   let texto: string | null;
   try {
     texto = await elegirCopia();
-  } catch (e) {
-    decir(`No se ha podido abrir el archivo. ${motivo(e)}`);
+  } catch {
+    decir('No se ha podido abrir ese archivo. Si está en la nube, descárgalo antes.');
     return;
   }
   if (texto === null) return;

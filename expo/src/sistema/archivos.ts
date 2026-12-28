@@ -5,8 +5,8 @@
  * hace lo mismo con lo que tiene.
  */
 
+import { requireNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
-import { ResultCode, startActivityAsync } from 'expo-intent-launcher';
 import { shareAsync } from 'expo-sharing';
 import type { DiscoAntiguo } from '@/almacen/almacen';
 import type { Disco } from '@/almacen/disco';
@@ -51,20 +51,17 @@ export const discoAntiguo: DiscoAntiguo = {
   },
 };
 
+/** El «guardar como» de Android. Es un módulo propio, y por qué lo es está contado en `modules/guardar-como`. */
+const guardarComo = requireNativeModule<{
+  guardar(nombre: string, tipo: string, texto: string): Promise<boolean>;
+}>('GuardarComo');
+
 /**
- * Abre el «guardar como» de Android, el mismo de cualquier otra aplicación, y escribe la copia
- * donde se elija: Descargas, Drive, una tarjeta. Devuelve si se ha guardado de verdad.
+ * Pregunta dónde se guarda, como cualquier otra aplicación, y escribe la copia ahí: Descargas,
+ * Drive, una tarjeta. Devuelve si se ha guardado de verdad.
  */
-export async function guardarFuera(nombre: string, texto: string): Promise<boolean> {
-  const { resultCode, data } = await startActivityAsync('android.intent.action.CREATE_DOCUMENT', {
-    category: 'android.intent.category.OPENABLE',
-    type: 'application/json',
-    extra: { 'android.intent.extra.TITLE': nombre },
-  });
-  if (resultCode !== ResultCode.Success || !data) return false;
-  await new File(data).write(texto);
-  return true;
-}
+export const guardarFuera = (nombre: string, texto: string): Promise<boolean> =>
+  guardarComo.guardar(nombre, 'application/json', texto);
 
 /** Manda la copia por otra aplicación. Android no cuenta si al final se envió o no. */
 export async function enviar(nombre: string, texto: string): Promise<void> {
