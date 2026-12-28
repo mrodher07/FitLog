@@ -46,6 +46,10 @@ de antes se quedan donde estaban.
 volver a la de Flutter hay que desinstalar, y eso sí borra los datos. Por eso conviene guardar antes
 una copia desde Ajustes. Las copias de una valen para la otra.
 
+En Android 10 hay que reiniciar el móvil una vez después de instalarla. La de Flutter no usaba
+internet y ésta sí, para las actualizaciones, y ese Android no se entera del permiso nuevo hasta que
+arranca otra vez. Para entrenar no hace falta.
+
 ## Desarrollo
 
 ```sh
@@ -67,6 +71,8 @@ src/
   piezas/      Botones, hierro, gráficos, hojas.
   navegacion/  Páginas y hojas, una encima de otra.
   pantallas/   Lo que se ve.
+modules/       Lo que hay que pedirle a Android en su idioma: guardar un archivo donde diga quien
+               la usa.
 publicar/      Lo que ejecuta GitHub para compilar y publicar.
 pruebas/       El recorrido por un Android de verdad.
 ```

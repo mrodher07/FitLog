@@ -46,11 +46,16 @@ export function avisoDeCopia(sinCopia: number, ultimaCopia: string | null): stri
   return `Desde la última copia (${textoDeUltimaCopia(ultimaCopia).toLowerCase()}) hay ${trabajo} sin guardar fuera del móvil.`;
 }
 
-/** «Del 21 al 27 de diciembre», o con los dos meses si la semana cae entre dos. */
+/**
+ * «Del 21 al 27 de diciembre», o con los dos meses si la semana cae entre dos. El año sólo se dice
+ * si la semana entera es de otro: en la de Nochevieja, que tiene un pie en cada uno, no aclara nada.
+ */
 export function rangoDeSemana(lunes: ClaveDia): string {
   const domingo = sumarDias(lunes, 6);
+  const sinAno = (dia: ClaveDia) => formatoFecha(dia).replace(/ de \d+$/, '');
   const mismoMes = fechaDeClave(lunes).getMonth() === fechaDeClave(domingo).getMonth();
-  return `Del ${mismoMes ? fechaDeClave(lunes).getDate() : formatoFecha(lunes)} al ${formatoFecha(domingo)}`;
+  const deEsteAno = [lunes, domingo].some((dia) => formatoFecha(dia) === sinAno(dia));
+  return `Del ${mismoMes ? fechaDeClave(lunes).getDate() : sinAno(lunes)} al ${deEsteAno ? sinAno(domingo) : formatoFecha(domingo)}`;
 }
 
 /** «660 más», «3 menos» o «igual». */

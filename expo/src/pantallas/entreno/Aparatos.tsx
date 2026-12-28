@@ -68,7 +68,8 @@ export function MasMenos({
 /** El peso en grande. Tocarlo abre el teclado, para quien ya sabe el número. */
 function Peso({ kg, alto, nota, alTocar }: { kg: number; alto: number; nota?: string; alTocar: () => void }) {
   return (
-    <Toque dice={`${kilos(kg)} kilos. Tocar para escribirlo`} onPress={alTocar} style={{ alignItems: 'center' }}>
+    /* El hueco es para la coma: baja más que las cifras y se comía la primera línea de la nota. */
+    <Toque dice={`${kilos(kg)} kilos. Tocar para escribirlo`} onPress={alTocar} style={{ alignItems: 'center', gap: 5 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
         <Numero alto={alto}>{kilos(kg)}</Numero>
         <Unidad>kg</Unidad>
@@ -112,8 +113,8 @@ function repartir(alto: number, entero: number): { escala: number; numero: numbe
 }
 
 /** Lo que miden, sin encoger nada, la pantalla de los discos y la de las mancuernas. */
-const ENTERO_CON_DISCOS = 404;
-const ENTERO_CON_NUMERO = 412;
+const ENTERO_CON_DISCOS = 409;
+const ENTERO_CON_NUMERO = 417;
 
 export function Aparatos({ actual, ancho, alto }: { actual: LineaActual; ancho: number; alto: number }) {
   const c = useColores();

@@ -128,7 +128,7 @@ export function Semana() {
                 <Icono nombre="volver" color={c.suave} lado={20} grosor={2.4} />
               </Toque>
             ) : null}
-            <Texto papel="nota" color="suave" numberOfLines={1} style={{ fontSize: 15, flexShrink: 1 }}>{rangoDeSemana(lunes)}</Texto>
+            <Texto papel="nota" color="suave" numberOfLines={2} style={{ fontSize: 15, flexShrink: 1 }}>{rangoDeSemana(lunes)}</Texto>
             {estaSemana ? null : (
               <Toque dice="Semana siguiente" hitSlop={{ top: 8, bottom: 14, left: 10, right: 14 }} onPress={() => setAtras(atras - 1)}>
                 <Icono nombre="adelante" color={c.suave} lado={20} grosor={2.4} />

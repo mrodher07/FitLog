@@ -30,7 +30,8 @@ const poner = (aviso: Aviso | null) => {
 export function decir(texto: string, accion?: Aviso['accion']) {
   clearTimeout(espera);
   poner({ texto, accion });
-  espera = setTimeout(() => poner(null), accion ? 6000 : 3500);
+  /* Lo que cuesta leerlo: una frase larga necesita más tiempo que «Copia guardada». */
+  espera = setTimeout(() => poner(null), Math.max(accion ? 6000 : 3500, texto.length * 70));
 }
 
 /** Lo que ocupan por abajo los botones fijos de cada pantalla abierta. La última es la de delante. */

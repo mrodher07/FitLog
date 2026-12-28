@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EJERCICIOS } from '@comun/datos/ejercicios';
 import type { Entreno, SerieRegistrada } from '@comun/motor/entreno';
 import { entrenoVacio, rutinaVacia } from '@comun/motor/rutinas';
@@ -91,9 +91,14 @@ describe('la semana', () => {
 });
 
 describe('las frases', () => {
-  it('el rango de la semana lleva los dos meses sólo si hacen falta', () => {
-    expect(rangoDeSemana('2026-08-17')).toMatch(/^Del 17 al 23 de agosto/);
-    expect(rangoDeSemana('2026-08-31')).toMatch(/^Del 31 de agosto.* al 6 de septiembre/);
+  it('el rango de la semana lleva los dos meses y el año sólo si hacen falta', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 9) });
+    expect(rangoDeSemana('2026-08-17')).toBe('Del 17 al 23 de agosto');
+    expect(rangoDeSemana('2026-08-31')).toBe('Del 31 de agosto al 6 de septiembre');
+    expect(rangoDeSemana('2026-12-28')).toBe('Del 28 de diciembre al 3 de enero');
+    expect(rangoDeSemana('2025-08-18')).toBe('Del 18 al 24 de agosto de 2025');
+    expect(rangoDeSemana('2024-12-30')).toBe('Del 30 de diciembre al 5 de enero de 2025');
+    vi.useRealTimers();
   });
 
   it('comparar', () => {

@@ -2,7 +2,7 @@
 
 import { nativeApplicationVersion } from 'expo-application';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { EJERCICIOS } from '@comun/datos/ejercicios';
 import { entrenosSinCopia } from '@comun/motor/copias';
 import { claveDia, fechaRelativa, type ClaveDia } from '@comun/motor/fechas';
@@ -142,7 +142,11 @@ const ESTADO_DE_VERSION = {
   bajando: 'Bajando la nueva…',
   lista: 'Hay una nueva bajada. Se pone al volver a abrir la aplicación, o ahora si quieres.',
   instalar: 'Hay una versión que hay que instalar a mano: cambia la parte de Android. Tus datos se quedan.',
-  error: 'No he podido mirar si hay una nueva. Puede que no haya cobertura.',
+  /* La aplicación anterior no usaba internet y ésta sí. Android 10 no se da por enterado del
+     permiso nuevo hasta que se reinicia el móvil. */
+  error: Platform.OS === 'android' && Platform.Version === 29
+    ? 'No he podido mirar si hay una nueva. Si la acabas de instalar, reinicia el móvil una vez: Android 10 no le da internet hasta entonces.'
+    : 'No he podido mirar si hay una nueva. Puede que no haya cobertura.',
 };
 
 /** «de hoy», «de ayer», «del martes», «del 14 de diciembre». */
