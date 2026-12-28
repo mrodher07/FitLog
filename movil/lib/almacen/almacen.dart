@@ -453,6 +453,14 @@ class Almacen {
   }
 }
 
+/// El texto de una copia de seguridad a partir de los bytes del archivo.
+///
+/// Parece que sobra una función para esto, y no sobra: antes se leía con
+/// `String.fromCharCodes(bytes)`, que toma cada byte como una letra. El archivo está en UTF-8,
+/// donde una «í» son dos bytes, así que al restaurar una copia «Día 1» volvía como «DÃ\u00ada 1».
+/// No fallaba nada: el JSON seguía siendo válido y el nombre se estropeaba en silencio.
+String textoDeCopia(List<int> bytes) => utf8.decode(bytes);
+
 /// Un entreno recién empezado.
 Entreno entrenoVacio([String nombre = 'Entreno libre']) {
   final ahora = DateTime.now();

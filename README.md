@@ -28,8 +28,7 @@ No hace falta instalar nada en el ordenador: la compila GitHub.
 <https://github.com/mrodher07/Exercise-Michael/releases/latest/download/fitlog-arm64.apk>
 
 1. Ábrelo en el móvil y descarga el archivo. **No hace falta iniciar sesión.** Mejor desde
-   Chrome o Firefox que desde un navegador embebido en otra aplicación: los suyos se quedan
-   colgados al terminar la descarga, con el archivo ya completo.
+   Chrome o Firefox que desde el navegador de dentro de otra aplicación.
 2. Abre el archivo. Android pedirá permiso para instalar aplicaciones de fuera de Play Store; se
    lo das al navegador o al explorador de archivos con el que lo abras. Si sale Play Protect,
    «Instalar de todas formas».
@@ -46,11 +45,15 @@ Hay tres APK publicados y el de arriba es el que quieres:
 | `fitlog-arm32.apk` | 16 MB | un teléfono muy viejo, de 32 bits |
 | `fitlog.apk` | 51 MB | las tres arquitecturas dentro; el comodín si los otros no instalan |
 
-Que se puedan descargar así depende de que **este repositorio sea público**. Mientras fue
-privado la descarga iba autenticada, y el gestor de descargas de Android se atascaba: la barra
-llegaba al 100 % y la descarga no terminaba nunca, porque el archivo viaja detrás de una
-redirección a otro dominio y ese gestor no siempre lleva la sesión. Si algún día vuelve a ser
-privado, el APK habrá que publicarlo en otro sitio público o pasarlo al móvil a mano.
+Que se puedan descargar así, sin iniciar sesión, depende de que **este repositorio sea
+público**. Si algún día vuelve a ser privado, el APK habrá que publicarlo en otro sitio público o
+pasarlo al móvil a mano.
+
+Hubo un atasco que conviene no dar por explicado: la descarga llegaba al 100 % y no terminaba
+nunca. La primera sospecha fue que el repositorio era privado, pero **volvió a pasar siendo ya
+público**, descargando desde el navegador de dentro de otra aplicación. Lo que queda en pie son
+dos precauciones, no una causa demostrada: publicar un APK de 18 MB en vez de 51 y descargarlo
+desde Chrome o Firefox.
 
 Si alguna vez hace falta el APK de una compilación concreta y no el último, está como
 artefacto de su ejecución: pestaña **Actions** → **APK de Android** → la ejecución →

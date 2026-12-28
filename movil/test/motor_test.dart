@@ -5,6 +5,8 @@
 /// que uno recuerda haber levantado. Y correr aquí no necesita ni móvil ni emulador.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fitlog/datos/ejercicios.dart';
 import 'package:fitlog/almacen/almacen.dart';
@@ -704,6 +706,14 @@ void main() {
     test('a partir de la hora, horas', () {
       expect(duracionCorta(3600), '1 h');
       expect(duracionCorta(3900), '1 h 5 min');
+    });
+  });
+
+  group('la copia de seguridad', () {
+    test('las tildes sobreviven a guardar la copia y volver a leerla', () {
+      // El fallo que hubo aquí: cada byte se leía como una letra, y «Día 1» volvía estropeado.
+      const original = 'Día 1 · Tracción, muñeca y «10 kg»';
+      expect(textoDeCopia(utf8.encode(original)), original);
     });
   });
 }

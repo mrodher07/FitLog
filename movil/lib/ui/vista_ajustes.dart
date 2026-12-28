@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../almacen/almacen.dart';
 import '../datos/ejercicios.dart';
 import 'cronometro.dart';
 import 'estado.dart';
@@ -226,7 +227,7 @@ class VistaAjustes extends StatelessWidget {
 
     try {
       final texto = archivo.bytes != null
-          ? String.fromCharCodes(archivo.bytes!)
+          ? textoDeCopia(archivo.bytes!)
           : await File(archivo.path!).readAsString();
       final cuenta = await estado.importar(texto);
       final total = cuenta.values.fold(0, (t, n) => t + n);

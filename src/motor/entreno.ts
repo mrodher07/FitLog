@@ -229,7 +229,7 @@ export function recordsDe(entrenos: Entreno[], ejercicioId: string): Records {
  */
 export function seriesPorGrupo(
   entrenos: Entreno[],
-  catalogo: Ejercicio[],
+  catalogo: readonly Ejercicio[],
 ): Partial<Record<Grupo, number>> {
   const porId = new Map(catalogo.map((e) => [e.id, e]));
   const cuenta: Partial<Record<Grupo, number>> = {};
@@ -400,7 +400,10 @@ export interface ResumenDeCardio {
  * cinta no tiene kilos ni repeticiones, así que sin esto una semana de bici aparecía en el
  * resumen como una semana sin entrenar.
  */
-export function resumenDeCardio(entrenos: Entreno[], catalogo: Ejercicio[]): ResumenDeCardio {
+export function resumenDeCardio(
+  entrenos: Entreno[],
+  catalogo: readonly Ejercicio[],
+): ResumenDeCardio {
   const deCardio = new Set(catalogo.filter((e) => e.grupo === 'Cardio').map((e) => e.id));
 
   let sesiones = 0;
