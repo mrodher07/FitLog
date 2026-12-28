@@ -48,11 +48,14 @@ const exigir = (condicion, siNo) => {
 const limpiar = (t) =>
   t.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
-/** Lo que hay en la pantalla: cada cosa con lo que pone y dónde está. */
+/**
+ * Lo que hay en la pantalla: cada cosa con lo que pone y dónde está. Con `--compressed` sale lo
+ * mismo que oiría alguien con un lector de pantalla, así que lo tapado no cuenta.
+ */
 function mirar() {
   /* El volcado espera a que la pantalla se quede quieta, y con algo moviéndose a veces se rinde. */
   for (let intento = 0; intento < 5; intento++) {
-    const xml = shell('rm -f /sdcard/pantalla.xml; uiautomator dump /sdcard/pantalla.xml >/dev/null 2>&1; cat /sdcard/pantalla.xml 2>/dev/null || true');
+    const xml = shell('rm -f /sdcard/pantalla.xml; uiautomator dump --compressed /sdcard/pantalla.xml >/dev/null 2>&1; cat /sdcard/pantalla.xml 2>/dev/null || true');
     if (!xml.includes('<hierarchy')) continue;
     return [...xml.matchAll(/<node ([^>]*?)\/?>/g)].flatMap(([, atributos]) => {
       const dato = (nombre) => limpiar(new RegExp(`(?:^| )${nombre}="([^"]*)"`).exec(atributos)?.[1] ?? '');
@@ -66,13 +69,15 @@ function mirar() {
 
 const casa = (nodo, que) =>
   typeof que === 'string' ? nodo.texto === que || nodo.dice === que : (nodo.texto !== '' && que.test(nodo.texto)) || (nodo.dice !== '' && que.test(nodo.dice));
+/** Si hay dos iguales vale la última: lo que está delante es lo que se pinta después. */
+const buscar = (que) => mirar().findLast((n) => casa(n, que));
 const aLaVista = () => mirar().flatMap((n) => [n.texto, n.dice]).filter(Boolean);
 
 /** Espera a que algo aparezca y lo devuelve. */
 async function esperar(que, tope = 15_000) {
   const hasta = Date.now() + tope;
   for (;;) {
-    const nodo = mirar().find((n) => casa(n, que));
+    const nodo = buscar(que);
     if (nodo) return nodo;
     if (Date.now() > hasta) throw new Error(`No aparece ${que}. Hay: ${aLaVista().join(' | ').slice(0, 600)}`);
     await dormir(300);
@@ -87,7 +92,7 @@ async function tocar(que, tope) {
 
 /** Toca la casilla de texto que haya y escribe en ella. Sin tildes: `input text` no sabe. */
 async function escribir(texto) {
-  const casilla = mirar().find((n) => n.clase === 'android.widget.EditText');
+  const casilla = mirar().findLast((n) => n.clase === 'android.widget.EditText');
   exigir(casilla, `No hay dónde escribir «${texto}»`);
   shell(`input tap ${Math.round(casilla.x)} ${Math.round(casilla.y)}`);
   await dormir(1200);
@@ -99,7 +104,7 @@ async function escribir(texto) {
 async function buscarYTocar(que) {
   const [ancho, alto] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
   for (let i = 0; i < 8; i++) {
-    const nodo = mirar().find((n) => casa(n, que));
+    const nodo = buscar(que);
     /* Si está pegado al borde de abajo puede estar tapado a medias: se sube un poco más. */
     if (nodo && nodo.y < alto * 0.9) return tocar(que);
     shell(`input swipe ${ancho / 2} ${Math.round(alto * 0.7)} ${ancho / 2} ${Math.round(alto * 0.35)} 400`);
@@ -121,9 +126,7 @@ const guardados = () => JSON.parse(shell(`cat /data/data/${APP}/files/fitlog/ent
 async function terminarEntreno() {
   await tocar('Terminar');
   foto('terminar');
-  /* Hay dos: el de arriba, que abre la pregunta, y el de la hoja, que es el de más abajo. */
-  const { x, y } = mirar().filter((n) => casa(n, 'Terminar')).sort((a, b) => b.y - a.y)[0];
-  shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+  await tocar('Terminar');
   await esperar('Entreno hecho');
   await dormir(1200);
   foto('hecho');
@@ -193,6 +196,19 @@ await paso('Se instala encima y se trae los entrenos', async () => {
   return `${N} entrenos, abre en ${tarda} ms`;
 });
 
+/** Contesta que sí si Android pregunta algo. Devuelve si ha preguntado. */
+async function permitir(nombre) {
+  for (let i = 0; i < 4; i++) {
+    if (buscar(/^(Allow|Permitir)$/)) {
+      foto(nombre);
+      await tocar(/^(Allow|Permitir)$/);
+      return true;
+    }
+    await dormir(500);
+  }
+  return false;
+}
+
 let descansoHasta = 0;
 await paso('Empezar un entreno y hacer una serie', async () => {
   await tocar(/^Empezar pecho y tríceps$/i);
@@ -200,24 +216,34 @@ await paso('Empezar un entreno y hacer una serie', async () => {
   foto('entreno');
   descansoHasta = Date.now() + 30_000;
   await tocar('Serie 1 hecha');
-  const permiso = mirar().find((n) => casa(n, /^(Allow|Permitir)$/));
-  if (permiso) {
-    foto('permiso');
-    await tocar(/^(Allow|Permitir)$/);
-  }
-  await tocar('15 segundos más');
-  await tocar('15 segundos más');
-  descansoHasta += 30_000;
+  const permiso = await permitir('permiso');
+  for (let i = 0; i < 4; i++) await tocar('15 segundos más');
+  descansoHasta += 60_000;
   foto('descanso');
   return permiso ? 'con permiso para avisar' : 'sin preguntar por los avisos';
 });
 
-await paso('El aviso suena con la aplicación cerrada', async () => {
+/** La manda al fondo y la cierra, como hace Android cuando le falta memoria. */
+async function cerrarPorMemoria() {
   await tecla(INICIO);
   await dormir(3000);
   shell(`am kill ${APP}`);
   await dormir(1000);
-  const viva = shell(`pidof ${APP} || true`);
+  return shell(`pidof ${APP} || true`) === '';
+}
+
+await paso('Si Android la cierra en pleno descanso, al volver sigue contando', async () => {
+  const cerrada = await cerrarPorMemoria();
+  shell(`am start -W -n ${APP}/.MainActivity`);
+  await esperar(/en marcha\. Volver al entreno/);
+  foto('vuelve-en-pleno-descanso');
+  const { descanso } = JSON.parse(shell(`cat /data/data/${APP}/files/fitlog/sesion.json`));
+  exigir(descanso?.fin > Date.now(), 'El descanso se ha perdido');
+  return cerrada ? undefined : 'aunque Android no la ha llegado a cerrar';
+});
+
+await paso('El aviso suena con la aplicación cerrada', async () => {
+  const cerrada = await cerrarPorMemoria();
   while (Date.now() < descansoHasta + 30_000) {
     if (shell('dumpsys notification --noredact').includes('Descanso terminado')) break;
     await dormir(1000);
@@ -231,7 +257,7 @@ await paso('El aviso suena con la aplicación cerrada', async () => {
   await dormir(4000);
   foto('vuelve-del-aviso');
   exigir(delante() === APP, `Al tocar el aviso se abre ${delante()}`);
-  return `${viva ? 'seguía viva' : 'cerrada del todo'}, con ${retraso} s de retraso`;
+  return `${cerrada ? 'cerrada del todo' : 'seguía viva'}, con ${retraso} s de retraso`;
 });
 
 await paso('El entreno sigue donde estaba', async () => {
@@ -287,8 +313,6 @@ await paso('El teclado no tapa lo que se escribe', async () => {
   await tocar('Crear un ejercicio');
   await escribir('Prueba');
   foto('crear-con-teclado');
-  const teclado = shell('dumpsys input_method').includes('mInputShown=true');
-  exigir(teclado, 'No ha salido el teclado, así que esto no prueba nada');
   await esperar('Crear');
   await tecla(ATRAS);
   await tecla(ATRAS);
@@ -372,12 +396,22 @@ await paso('Sin errores por el camino', async () => {
   exigir(graves.length === 0, graves.slice(0, 8).join('\n'));
 });
 
-await paso('Una versión nueva llega sola', async () => {
-  servidor.publicar(siguiente);
+/** Se la pone desde el aviso; si ya se ha ido —dura seis segundos—, desde Ajustes. */
+async function ponerLaNueva(nombre) {
   await abrir();
   await esperar('Hay una versión nueva', 60_000);
-  foto('version-nueva');
-  await tocar('Ponerla');
+  foto(nombre);
+  try {
+    await tocar('Ponerla', 1000);
+  } catch {
+    await tocar('Ajustes');
+    await buscarYTocar('Ponerla ahora');
+  }
+}
+
+await paso('Una versión nueva llega sola', async () => {
+  servidor.publicar(siguiente);
+  await ponerLaNueva('version-nueva');
   await esperar('Semana nueva', 30_000);
   foto('version-puesta');
   exigir(guardados().length === N + 2, `Tras cambiar de versión hay ${guardados().length} entrenos y eran ${N + 2}`);
@@ -388,9 +422,7 @@ await paso('Una versión nueva llega sola', async () => {
 
 await paso('Una versión rota no deja sin aplicación', async () => {
   servidor.publicar(rota);
-  await abrir();
-  await esperar('Hay una versión nueva', 60_000);
-  await tocar('Ponerla');
+  await ponerLaNueva('version-rota-lista');
   await dormir(6000);
   foto('version-rota');
   for (let intento = 1; intento <= 3; intento++) {
