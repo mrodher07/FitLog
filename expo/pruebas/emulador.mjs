@@ -27,7 +27,8 @@ mkdirSync(capturas, { recursive: true });
 
 // ─────────────────────────── El teléfono ───────────────────────────
 
-const adb = (...orden) => execFileSync('adb', orden, { maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+/* Con un tope: si el teléfono se queda colgado, que falle ese paso y no la tarde entera. */
+const adb = (...orden) => execFileSync('adb', orden, { maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'], timeout: 180_000 });
 const shell = (orden) => adb('shell', orden).toString().trim();
 const ATRAS = 4;
 const INICIO = 3;
@@ -100,15 +101,21 @@ async function escribir(texto) {
   await dormir(1500);
 }
 
+/** Desliza el dedo hacia arriba, para ver lo que hay más abajo. */
+async function bajar() {
+  const [ancho, alto] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
+  shell(`input swipe ${ancho / 2} ${Math.round(alto * 0.7)} ${ancho / 2} ${Math.round(alto * 0.35)} 400`);
+  await dormir(700);
+}
+
 /** Baja por la pantalla hasta que algo quede a la vista, y lo toca. */
 async function buscarYTocar(que) {
-  const [ancho, alto] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
+  const alto = Number(/x(\d+)\s*$/.exec(shell('wm size'))[1]);
   for (let i = 0; i < 8; i++) {
     const nodo = buscar(que);
     /* Si está pegado al borde de abajo puede estar tapado a medias: se sube un poco más. */
     if (nodo && nodo.y < alto * 0.9) return tocar(que);
-    shell(`input swipe ${ancho / 2} ${Math.round(alto * 0.7)} ${ancho / 2} ${Math.round(alto * 0.35)} 400`);
-    await dormir(700);
+    await bajar();
   }
   throw new Error(`No encuentro ${que} bajando por la pantalla`);
 }
@@ -153,9 +160,21 @@ const datos = datosDeEjemplo();
 const N = datos.entrenos.length;
 const servidor = abrirServidor(8099);
 
-adb('root');
-await dormir(3000);
-adb('wait-for-device');
+/* Hace falta ser administrador para poner y leer los archivos de la aplicación. Recién arrancado,
+   Android corta la conexión alguna vez al pedírselo, así que se insiste. */
+for (let i = 1; ; i++) {
+  let porQue = 'no deja ser administrador';
+  try {
+    adb('root');
+    await dormir(2000);
+    adb('wait-for-device');
+    if (shell('id -u') === '0') break;
+  } catch (e) {
+    porQue = e.message;
+  }
+  if (i === 20) throw new Error(`No se puede preparar el teléfono: ${porQue}`);
+  await dormir(2000);
+}
 /* Que salga el teclado en pantalla aunque el ordenador tenga uno: es lo que tapa cosas. */
 shell('settings put secure show_ime_with_hard_keyboard 1');
 shell('settings put secure immersive_mode_confirmations confirmed');
@@ -194,6 +213,24 @@ await paso('Se instala encima y se trae los entrenos', async () => {
   await tocar('Vale');
   foto('semana');
   return `${N} entrenos, abre en ${tarda} ms`;
+});
+
+await paso('Las cinco pestañas', async () => {
+  for (const pestana of ['Entrenar', 'Rutinas', 'Progreso']) {
+    await tocar(pestana);
+    foto(pestana.toLowerCase());
+  }
+  await bajar();
+  foto('progreso-mas-abajo');
+  await tocar('Ejercicios');
+  await buscarYTocar(/^Press de banca con barra/);
+  foto('ejercicio');
+  await bajar();
+  await esperar('Cómo se hace');
+  foto('ejercicio-mas-abajo');
+  await tecla(ATRAS);
+  await tocar('Semana');
+  await esperar('Esta semana');
 });
 
 /** Contesta que sí si Android pregunta algo. Devuelve si ha preguntado. */
@@ -396,28 +433,33 @@ await paso('Sin errores por el camino', async () => {
   exigir(graves.length === 0, graves.slice(0, 8).join('\n'));
 });
 
-/** Se la pone desde el aviso; si ya se ha ido —dura seis segundos—, desde Ajustes. */
+/**
+ * Se la pone desde el aviso o, si se escapa —dura seis segundos y leer la pantalla cuesta casi
+ * dos—, desde Ajustes, donde sigue estando. Devuelve por dónde ha sido.
+ */
 async function ponerLaNueva(nombre) {
   await abrir();
-  await esperar('Hay una versión nueva', 60_000);
-  foto(nombre);
   try {
+    await esperar('Hay una versión nueva', 40_000);
+    foto(nombre);
     await tocar('Ponerla', 1000);
+    return 'desde el aviso';
   } catch {
     await tocar('Ajustes');
     await buscarYTocar('Ponerla ahora');
+    return 'desde Ajustes';
   }
 }
 
 await paso('Una versión nueva llega sola', async () => {
   servidor.publicar(siguiente);
-  await ponerLaNueva('version-nueva');
+  const desde = await ponerLaNueva('version-nueva');
   await esperar('Semana nueva', 30_000);
   foto('version-puesta');
   exigir(guardados().length === N + 2, `Tras cambiar de versión hay ${guardados().length} entrenos y eran ${N + 2}`);
   await abrir();
   await esperar('Semana nueva', 30_000);
-  return 'y al volver a abrirla sigue puesta';
+  return `puesta ${desde}, y al volver a abrirla ahí sigue`;
 });
 
 await paso('Una versión rota no deja sin aplicación', async () => {
