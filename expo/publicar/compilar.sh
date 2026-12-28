@@ -29,8 +29,18 @@ fi
 
 # Con las bibliotecas comprimidas dentro (`useLegacyPackaging`) ocupa lo mismo una vez instalado y
 # la descarga es bastante más corta, que es lo que se atasca con mala cobertura.
-(cd android && ./gradlew :app:assembleRelease --no-daemon --console=plain \
-  -PreactNativeArchitectures="$procesador" -Pexpo.useLegacyPackaging=true)
+compilar() {
+  (cd android && ./gradlew :app:assembleRelease --no-daemon --console=plain \
+    -PreactNativeArchitectures="$procesador" -Pexpo.useLegacyPackaging=true)
+}
+# Gradle baja piezas de varios sitios, y de vez en cuando uno no contesta durante unos segundos. Se
+# vuelve a intentar: lo que ya estuviera hecho no se repite, y un fallo de verdad sale otra vez igual.
+for espera in 20 60 no; do
+  compilar && break
+  [ "$espera" = no ] && exit 1
+  echo "::warning::No ha salido. Lo intento otra vez dentro de $espera segundos."
+  sleep "$espera"
+done
 
 # La clave es la misma que la de la aplicación de Flutter. Es lo que hace que Android la acepte
 # encima de la otra y conserve los datos.
