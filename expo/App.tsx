@@ -1,0 +1,116 @@
+/** La aplicación entera: abre los datos, pone los colores y reparte la pantalla. */
+
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { setBackgroundColorAsync } from 'expo-system-ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Appearance, AppState, View } from 'react-native';
+import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CLARO, OSCURO } from '@/diseno/colores';
+import { ARCHIVOS_DE_LETRA } from '@/diseno/letras';
+import { Tema } from '@/diseno/tema';
+import { Texto } from '@/diseno/texto';
+import { useAvisoDeDescanso } from '@/estado/avisoDeDescanso';
+import { estado, useFoto } from '@/estado/usar';
+import { ContextoDeVersion } from '@/estado/version';
+import { Capas, useSitio } from '@/navegacion/Capas';
+import { Ejercicios } from '@/pantallas/ejercicios/Ejercicios';
+import { Entrenar } from '@/pantallas/Entrenar';
+import { ALTO_DE_MARCHA, ALTO_DE_NAV, Nav } from '@/pantallas/Nav';
+import { Abajo } from '@/pantallas/Pantalla';
+import { Progreso } from '@/pantallas/progreso/Progreso';
+import { Rutinas } from '@/pantallas/rutinas/Rutinas';
+import { Semana } from '@/pantallas/semana/Semana';
+import { Boton } from '@/piezas/controles';
+import { Avisos, decir } from '@/piezas/pedir';
+import { useVersion } from '@/sistema/actualizaciones';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const PESTANAS = { semana: Semana, entrenar: Entrenar, ejercicios: Ejercicios, rutinas: Rutinas, progreso: Progreso };
+
+export default function App() {
+  const { cargando, datos } = useFoto();
+  const [fallo, setFallo] = useState(false);
+  const [letras, falloDeLetras] = useFonts(ARCHIVOS_DE_LETRA);
+  const oscuro = datos.ajustes.tema === 'oscuro';
+  const { fondo } = oscuro ? OSCURO : CLARO;
+
+  const abrir = useCallback(() => {
+    setFallo(false);
+    estado.abrir().catch(() => setFallo(true));
+  }, []);
+  useEffect(abrir, [abrir]);
+
+  /* Al irse al fondo, Android puede llevarse la aplicación en cualquier momento: se guarda ya. */
+  useEffect(() => {
+    const escucha = AppState.addEventListener('change', (e) => {
+      if (e !== 'active') void estado.guardarYa();
+    });
+    return () => escucha.remove();
+  }, []);
+
+  const lista = (letras || falloDeLetras !== null) && (!cargando || fallo);
+  useEffect(() => {
+    if (lista) void SplashScreen.hideAsync().catch(() => {});
+  }, [lista]);
+  useEffect(() => {
+    if (cargando) return;
+    /* Para que las barras del sistema vayan a juego. En el navegador de pruebas no existe. */
+    Appearance.setColorScheme?.(oscuro ? 'dark' : 'light');
+    void setBackgroundColorAsync(fondo).catch(() => {});
+  }, [cargando, oscuro, fondo]);
+
+  if (!lista) return null;
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <Tema oscuro={oscuro}>
+        <StatusBar style={oscuro ? 'light' : 'dark'} />
+        <View style={{ flex: 1, backgroundColor: fondo }}>
+          {fallo ? <NoAbre alReintentar={abrir} /> : <Dentro />}
+        </View>
+      </Tema>
+    </SafeAreaProvider>
+  );
+}
+
+function Dentro() {
+  const { enCurso } = useFoto();
+  const { pestana, paginas } = useSitio();
+  const margen = useSafeAreaInsets();
+  const version = useVersion(estado.guardarYa, enCurso !== null);
+  useAvisoDeDescanso();
+
+  const { estado: como, aplicar } = version;
+  useEffect(() => {
+    if (como === 'lista' && !estado.leer().enCurso) decir('Hay una versión nueva', { nombre: 'Ponerla', alTocar: () => void aplicar() });
+  }, [como, aplicar]);
+
+  const Pestana = PESTANAS[pestana];
+  const abajo = ALTO_DE_NAV + margen.bottom + (enCurso ? ALTO_DE_MARCHA : 0);
+  return (
+    <ContextoDeVersion value={version}>
+      <Abajo value={abajo}>
+        <Capas>
+          <View style={{ flex: 1 }} importantForAccessibility={paginas.length > 0 ? 'no-hide-descendants' : 'auto'}>
+            <Pestana key={pestana} />
+            <Nav />
+          </View>
+        </Capas>
+        <Avisos abajo={paginas.some((p) => !p.saliendo) ? 90 : abajo - margen.bottom} />
+      </Abajo>
+    </ContextoDeVersion>
+  );
+}
+
+/** Si los datos no se pueden leer no se sigue: seguir sería empezar a escribir encima de ellos. */
+function NoAbre({ alReintentar }: { alReintentar: () => void }) {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 16 }}>
+      <Texto papel="pagina">No consigo abrir tus datos</Texto>
+      <Texto color="suave">Siguen en el móvil: no he tocado nada. Prueba otra vez, y si no, reinicia el móvil.</Texto>
+      <Boton texto="Probar otra vez" tono="principal" grande onPress={alReintentar} />
+    </View>
+  );
+}

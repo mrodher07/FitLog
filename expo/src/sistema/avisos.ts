@@ -71,8 +71,13 @@ export async function avisarA(fin: number, cuerpo: string, vibrar: boolean): Pro
   });
 }
 
+/** Quita el aviso que ya haya salido: si se ha vuelto a la aplicación, ya se sabe. */
+export async function recoger(): Promise<void> {
+  await Notificaciones.dismissNotificationAsync(AVISO);
+}
+
 /** Quita el aviso programado y el que ya hubiera salido. */
 export async function callar(): Promise<void> {
   await Notificaciones.cancelScheduledNotificationAsync(AVISO);
-  await Notificaciones.dismissNotificationAsync(AVISO);
+  await recoger();
 }

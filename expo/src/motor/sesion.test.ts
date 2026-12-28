@@ -13,6 +13,7 @@ import {
   quitarSerie,
   repsDeTexto,
   rotuloDeSerie,
+  serieEnFrase,
   seriePendiente,
   siguienteLinea,
 } from './sesion';
@@ -138,6 +139,7 @@ describe('las series', () => {
   it('el calentamiento no gasta número', () => {
     const l = linea([s({ tipo: 'calentamiento' }), s(), s({ tipo: 'fallo' }), s({ tipo: 'descendente' })]);
     expect(l.series.map((_, i) => rotuloDeSerie(l, i))).toEqual(['Calentar', 'Serie 1', 'Fallo 2', 'Desc. 3']);
+    expect(l.series.map((_, i) => serieEnFrase(l, i))).toEqual(['el calentamiento', 'la serie 1', 'la serie 2', 'la serie 3']);
   });
 
   it('una más copia la última en serio, sin marcarla', () => {

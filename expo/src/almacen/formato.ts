@@ -21,9 +21,12 @@ import type { EjercicioDelEntreno, Entreno, SerieRegistrada, TipoDeSerie } from 
 import { nuevoId } from '@comun/motor/ids';
 import type { Medida } from '@comun/motor/medidas';
 import type { DiaDeRutina, PlantillaEjercicio, Rutina } from '@comun/motor/rutinas';
+import { CARGAS, type Carga } from '@/motor/aparato';
 
 /** Lo que mide el aparato de cada ejercicio, que no es igual en todos los gimnasios. */
 export interface Material {
+  /** Cómo se le pone el peso, si no es lo que se adivina por el tipo de aparato. */
+  carga?: Carga;
   /** Lo que pesa la barra vacía. */
   barra?: number;
   /** Lo que pesa cada placa de la máquina. */
@@ -261,7 +264,9 @@ export function ajustesDe(v: unknown): Ajustes {
   const material: Record<string, Material> = {};
   if (esObjeto(v.material)) {
     for (const [id, m] of Object.entries(v.material)) {
-      if (esObjeto(m)) material[id] = sinHuecos({ barra: numero(m.barra), placa: numero(m.placa) });
+      if (!esObjeto(m)) continue;
+      const carga = CARGAS.find((c) => c.carga === m.carga)?.carga;
+      material[id] = sinHuecos({ carga, barra: numero(m.barra), placa: numero(m.placa) });
     }
   }
   const logico = (x: unknown, porDefecto: boolean) => (typeof x === 'boolean' ? x : porDefecto);

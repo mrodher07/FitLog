@@ -136,15 +136,25 @@ export function siguienteLinea(entreno: Entreno, lineaId: string): EjercicioDelE
   return orden.find((l) => seriePendiente(l) !== null) ?? null;
 }
 
-/** «Calentar», «Serie 2», «Al fallo». El calentamiento no gasta número: la primera es la primera en serio. */
+/** El calentamiento no gasta número: la primera es la primera en serio. */
+const numeroDeSerie = (linea: EjercicioDelEntreno, indice: number) =>
+  linea.series.slice(0, indice + 1).filter((s) => s.tipo !== 'calentamiento').length;
+
+/** Para una casilla estrecha: «Calentar», «Serie 2», «Fallo 3». */
 export function rotuloDeSerie(linea: EjercicioDelEntreno, indice: number): string {
   const serie = linea.series[indice];
   if (!serie) return '';
   if (serie.tipo === 'calentamiento') return 'Calentar';
-  const numero = linea.series.slice(0, indice + 1).filter((s) => s.tipo !== 'calentamiento').length;
+  const numero = numeroDeSerie(linea, indice);
   if (serie.tipo === 'fallo') return `Fallo ${numero}`;
   if (serie.tipo === 'descendente') return `Desc. ${numero}`;
   return `Serie ${numero}`;
+}
+
+/** Para meterla en una frase, con su artículo: «la serie 2», «el calentamiento». */
+export function serieEnFrase(linea: EjercicioDelEntreno, indice: number): string {
+  if (linea.series[indice]?.tipo === 'calentamiento') return 'el calentamiento';
+  return `la serie ${numeroDeSerie(linea, indice)}`;
 }
 
 export const TIPOS_DE_SERIE: { tipo: TipoDeSerie; nombre: string; explica: string }[] = [
@@ -200,7 +210,9 @@ export function propuestaDe(
     peso: sacar('peso'),
     reps: serie.reps ?? antes?.reps ?? anterior?.reps ?? repsDeTexto(repsDeLaRutina),
     segundos: serie.segundos ?? antes?.segundos ?? anterior?.segundos,
-    distancia: sacar('distancia'),
+    /* Lo que dice la máquina al acabar no se propone nunca: cada día es distinto, y apuntar sin
+       querer los kilómetros de la semana pasada es peor que no apuntar ninguno. */
+    distancia: serie.distancia,
     calorias: serie.calorias,
   };
 }

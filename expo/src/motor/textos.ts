@@ -1,8 +1,25 @@
 /** Las frases que se montan con datos. Aquí y no en las pantallas para poder leerlas y probarlas juntas. */
 
 import type { Ejercicio } from '@comun/datos/ejercicios';
-import type { SerieRegistrada } from '@comun/motor/entreno';
-import { claveDia, diasEntre, duracionCorta, fechaDeClave, formatoFecha, hoy, sumarDias, type ClaveDia } from '@comun/motor/fechas';
+import {
+  duracionEnSegundos,
+  serieCuenta,
+  seriesHechas,
+  volumenDeEntreno,
+  type Entreno,
+  type SerieRegistrada,
+} from '@comun/motor/entreno';
+import {
+  claveDia,
+  diasEntre,
+  duracionCorta,
+  duracionLarga,
+  fechaDeClave,
+  formatoFecha,
+  hoy,
+  sumarDias,
+  type ClaveDia,
+} from '@comun/motor/fechas';
 import { cifra, contar, kilos, volumen } from './numeros';
 import type { Semana, Subida } from './semana';
 
@@ -94,4 +111,46 @@ export function resumenParaCompartir(
     }
   }
   return lineas.join('\n');
+}
+
+/** Un entreno entero en texto, para mandárselo a alguien o pegarlo donde haga falta. */
+export function resumenDeEntreno(e: Entreno, porId: ReadonlyMap<string, Ejercicio>): string {
+  const v = volumen(volumenDeEntreno(e));
+  const cabecera = [
+    `${e.nombre}, ${formatoFecha(e.fecha)}`,
+    [
+      duracionLarga(duracionEnSegundos(e)),
+      contar(seriesHechas(e), 'serie', 'series'),
+      volumenDeEntreno(e) > 0 ? `${v.numero} ${v.unidad}` : '',
+      e.lugar ?? '',
+    ].filter(Boolean).join(' · '),
+  ];
+  const lineas = e.ejercicios.flatMap((l) => {
+    const hechas = l.series.filter(serieCuenta);
+    const ejercicio = porId.get(l.ejercicioId);
+    if (hechas.length === 0) return [];
+    const series = hechas.map((s) => textoDeSerie(s, ejercicio?.medida ?? 'peso-reps') + (s.rpe ? ` (esfuerzo ${s.rpe})` : ''));
+    return [`· ${ejercicio?.nombre ?? 'Ejercicio'}: ${series.join(', ')}`];
+  });
+  return [...cabecera, '', ...lineas].join('\n');
+}
+
+/** Un nombre metido en mitad de una frase: «Empezar pecho y tríceps», pero «Empezar PPL». */
+export function enFrase(nombre: string): string {
+  return /^\p{Lu}\p{Ll}/u.test(nombre) ? nombre.charAt(0).toLowerCase() + nombre.slice(1) : nombre;
+}
+
+/**
+ * El nombre de un entreno sin la rutina delante. Se guardan como «Empuje, tirón y pierna · Pecho y
+ * tríceps», y en un renglón de móvil eso se corta justo por lo que distingue a uno de otro.
+ */
+export function nombreCorto(e: Pick<Entreno, 'nombre' | 'rutinaId'>): string {
+  const i = e.rutinaId ? e.nombre.lastIndexOf(' · ') : -1;
+  return i > 0 ? e.nombre.slice(i + 3) : e.nombre;
+}
+
+/** Y la rutina sola, si la hay. */
+export function rutinaDelNombre(e: Pick<Entreno, 'nombre' | 'rutinaId'>): string {
+  const i = e.rutinaId ? e.nombre.lastIndexOf(' · ') : -1;
+  return i > 0 ? e.nombre.slice(0, i) : '';
 }
