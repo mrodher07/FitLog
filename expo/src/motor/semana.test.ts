@@ -5,7 +5,7 @@ import { entrenoVacio, rutinaVacia } from '@comun/motor/rutinas';
 import { cifra, contar, kilos, leerNumero, volumen } from './numeros';
 import { loQueToca } from './plan';
 import { semanaDe, subidasDe } from './semana';
-import { comparado, rangoDeSemana, resumenParaCompartir, serieCorta, textoDeSerie } from './textos';
+import { comparado, datosDeEntreno, rangoDeSemana, resumenParaCompartir, serieCorta, textoDeSerie } from './textos';
 
 const porId = new Map(EJERCICIOS.map((e) => [e.id, e]));
 const PRESS = 'press-de-banca-con-barra';
@@ -132,5 +132,31 @@ describe('qué toca hoy', () => {
   it('una favorita manda sobre la última que se hizo', () => {
     const plan = loQueToca([{ ...ppp, favorita: true }, torso], [entreno('2026-08-18', {}, { rutinaId: 'torso', diaId: 't1' })]);
     expect(plan?.rutina.id).toBe('ppl');
+  });
+});
+
+describe('los números de un entreno', () => {
+  const numeros = (e: Entreno) => datosDeEntreno(e, EJERCICIOS).map((d) => `${d.numero} ${d.nombre}`);
+  const enLaCinta = hecha({ distancia: 5.24, segundos: 1500, calorias: 310 });
+
+  it('con pesas: lo movido, las series y lo que se tardó', () => {
+    const e = entreno('2026-12-01', { [PRESS]: [hecha({ peso: 80, reps: 8 }), hecha({ peso: 80, reps: 7 })] });
+    expect(numeros(e)).toEqual(['1.200 kg movidos', '2 series', '60 minutos']);
+  });
+
+  it('si hubo las dos cosas, los minutos son los de cardio', () => {
+    const e = entreno('2026-12-01', { [PRESS]: [hecha({ peso: 80, reps: 8 })], [CINTA]: [enLaCinta] });
+    expect(numeros(e).at(-1)).toBe('25 min de cardio');
+    expect(numeros(e)[0]).toBe('640 kg movidos');
+  });
+
+  it('sólo cardio: lo recorrido, y no «una serie»', () => {
+    expect(numeros(entreno('2026-12-01', { [CINTA]: [enLaCinta] }))).toEqual(['25 min de cardio', '5,2 km', '310 kcal']);
+    expect(numeros(entreno('2026-12-01', { [CINTA]: [hecha({ segundos: 1500 })] }))).toEqual(['25 min de cardio']);
+  });
+
+  it('un ejercicio de pesas sin hacer no cambia que sólo fuera cardio', () => {
+    const e = entreno('2026-12-01', { [PRESS]: [{ hecha: false, tipo: 'normal', peso: 80, reps: 8 }], [CINTA]: [enLaCinta] });
+    expect(numeros(e)[1]).toBe('5,2 km');
   });
 });

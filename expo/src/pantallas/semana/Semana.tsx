@@ -118,6 +118,7 @@ export function Semana() {
   return (
     <View style={{ flex: 1 }}>
       <Titulo
+        encima={estaSemana && ajustes.nombre ? `Hola, ${ajustes.nombre}` : undefined}
         titulo={estaSemana ? 'Esta semana' : atras === 1 ? 'La semana pasada' : `Hace ${atras} semanas`}
         nota={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: hechos.length > 0 ? -5 : 0 }}>

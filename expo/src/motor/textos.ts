@@ -3,6 +3,7 @@
 import type { Ejercicio } from '@comun/datos/ejercicios';
 import {
   duracionEnSegundos,
+  resumenDeCardio,
   serieCuenta,
   seriesHechas,
   volumenDeEntreno,
@@ -153,4 +154,26 @@ export function nombreCorto(e: Pick<Entreno, 'nombre' | 'rutinaId'>): string {
 export function rutinaDelNombre(e: Pick<Entreno, 'nombre' | 'rutinaId'>): string {
   const i = e.rutinaId ? e.nombre.lastIndexOf(' · ') : -1;
   return i > 0 ? e.nombre.slice(0, i) : '';
+}
+
+/** Los tres números de un entreno: kilos y series si los hubo; si sólo fue cardio, lo recorrido. */
+export function datosDeEntreno(e: Entreno, catalogo: readonly Ejercicio[]) {
+  const kg = volumenDeEntreno(e);
+  const v = volumen(kg);
+  const cardio = resumenDeCardio([e], catalogo);
+  const series = seriesHechas(e);
+  const minutos = { numero: cifra(cardio.minutos), nombre: 'min de cardio' };
+  const deCardio = new Set(catalogo.filter((x) => x.grupo === 'Cardio').map((x) => x.id));
+  if (cardio.hayAlgo && e.ejercicios.every((l) => deCardio.has(l.ejercicioId) || !l.series.some(serieCuenta))) {
+    return [
+      minutos,
+      ...(cardio.kilometros > 0 ? [{ numero: kilos(Math.round(cardio.kilometros * 10) / 10), nombre: 'km' }] : []),
+      ...(cardio.calorias > 0 ? [{ numero: cifra(cardio.calorias), nombre: 'kcal' }] : []),
+    ];
+  }
+  return [
+    ...(kg > 0 ? [{ numero: v.numero, nombre: `${v.unidad} movidos` }] : []),
+    { numero: cifra(series), nombre: series === 1 ? 'serie' : 'series' },
+    cardio.hayAlgo ? minutos : { numero: cifra(Math.max(1, Math.round(duracionEnSegundos(e) / 60))), nombre: 'minutos' },
+  ];
 }

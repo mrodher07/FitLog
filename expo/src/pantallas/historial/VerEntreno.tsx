@@ -6,7 +6,7 @@ import { duracionLarga, fechaRelativa, horaDe } from '@comun/motor/fechas';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
 import { estado, useFoto } from '@/estado/usar';
-import { nombreCorto, resumenDeEntreno, rutinaDelNombre, textoDeSerie } from '@/motor/textos';
+import { datosDeEntreno, nombreCorto, resumenDeEntreno, rutinaDelNombre, textoDeSerie } from '@/motor/textos';
 import { Hoja, Pagina } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
 import { decir } from '@/piezas/avisos';
@@ -15,7 +15,7 @@ import { BarraDeVolumen } from '@/piezas/hierro';
 import { confirmar, Datos } from '@/piezas/pedir';
 import { abrirFicha } from '../ejercicios/Ficha';
 import { Lugares } from '../entreno/hojas';
-import { datosDeEntreno, placasDeEntreno } from '../entreno/Terminar';
+import { placasDeEntreno } from '../entreno/Terminar';
 import { guardarComoRutina } from '../rutinas/GuardarComoRutina';
 
 export const verEntrenoHecho = (id: string) => navegacion.abrirPagina(`hecho ${id}`, <VerEntreno id={id} />);

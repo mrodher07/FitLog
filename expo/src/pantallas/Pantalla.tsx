@@ -9,11 +9,12 @@ import { Texto } from '@/diseno/texto';
 export const Abajo = createContext(0);
 export const useAbajo = () => useContext(Abajo);
 
-export function Titulo({ titulo, nota, acciones }: { titulo: string; nota?: ReactNode; acciones?: ReactNode }) {
+export function Titulo({ encima, titulo, nota, acciones }: { encima?: string; titulo: string; nota?: ReactNode; acciones?: ReactNode }) {
   const margen = useSafeAreaInsets();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingTop: margen.top + 10, paddingHorizontal: 20, paddingBottom: 8 }}>
       <View style={{ flex: 1 }}>
+        {encima ? <Texto papel="nota" color="suave" numberOfLines={1} style={{ fontSize: 15 }}>{encima}</Texto> : null}
         <Texto papel="pagina" accessibilityRole="header" numberOfLines={1}>{titulo}</Texto>
         {nota}
       </View>

@@ -3,23 +3,14 @@
 import { Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Ejercicio } from '@comun/datos/ejercicios';
-import {
-  duracionEnSegundos,
-  resumenDeCardio,
-  serieCuenta,
-  seriesHechas,
-  volumenDeEjercicio,
-  volumenDeEntreno,
-  type Entreno,
-  type RecordBatido,
-} from '@comun/motor/entreno';
+import { duracionEnSegundos, serieCuenta, seriesHechas, volumenDeEjercicio, type Entreno, type RecordBatido } from '@comun/motor/entreno';
 import { duracionLarga } from '@comun/motor/fechas';
 import { useColores } from '@/diseno/tema';
 import { Texto } from '@/diseno/texto';
 import { estado, useFoto } from '@/estado/usar';
 import { DISCOS } from '@/motor/discos';
-import { cifra, contar, kilos, volumen } from '@/motor/numeros';
-import { nombreCorto, resumenDeEntreno } from '@/motor/textos';
+import { contar, kilos } from '@/motor/numeros';
+import { datosDeEntreno, nombreCorto, resumenDeEntreno } from '@/motor/textos';
 import { Hoja } from '@/navegacion/Capas';
 import { navegacion } from '@/navegacion/pila';
 import { useHuecoDeAvisos } from '@/piezas/avisos';
@@ -29,28 +20,6 @@ import { useAlto } from '@/piezas/medir';
 import { Datos } from '@/piezas/pedir';
 import { guardarComoRutina } from '../rutinas/GuardarComoRutina';
 import { descartar } from './hojas';
-
-/** Los tres números de un entreno: kilos y series si los hubo; si sólo fue cardio, lo recorrido. */
-export function datosDeEntreno(e: Entreno, catalogo: readonly Ejercicio[]) {
-  const kg = volumenDeEntreno(e);
-  const v = volumen(kg);
-  const cardio = resumenDeCardio([e], catalogo);
-  const series = seriesHechas(e);
-  const minutos = { numero: cifra(cardio.minutos), nombre: 'min de cardio' };
-  const deCardio = new Set(catalogo.filter((x) => x.grupo === 'Cardio').map((x) => x.id));
-  if (cardio.hayAlgo && e.ejercicios.every((l) => deCardio.has(l.ejercicioId) || !l.series.some(serieCuenta))) {
-    return [
-      minutos,
-      ...(cardio.kilometros > 0 ? [{ numero: kilos(Math.round(cardio.kilometros * 10) / 10), nombre: 'km' }] : []),
-      ...(cardio.calorias > 0 ? [{ numero: cifra(cardio.calorias), nombre: 'kcal' }] : []),
-    ];
-  }
-  return [
-    ...(kg > 0 ? [{ numero: v.numero, nombre: `${v.unidad} movidos` }] : []),
-    { numero: cifra(series), nombre: series === 1 ? 'serie' : 'series' },
-    cardio.hayAlgo ? minutos : { numero: cifra(Math.max(1, Math.round(duracionEnSegundos(e) / 60))), nombre: 'minutos' },
-  ];
-}
 
 /** Un disco por ejercicio, más grande cuanto más se movió. */
 export function placasDeEntreno(e: Entreno, porId: ReadonlyMap<string, Ejercicio>): PlacaDeBarra[] {

@@ -6,18 +6,19 @@ pie, con una mano y entre series**, que es cuando de verdad se apunta un peso.
 Sin cuenta y sin servidor: todo se guarda en el propio dispositivo y se puede sacar a un
 archivo cuando quieras.
 
-Hay **dos aplicaciones** con las mismas ideas dentro:
+Hay **tres aplicaciones** con las mismas ideas dentro:
 
-| | `movil/` | raíz (`src/`) |
-|---|---|---|
-| Qué es | App de **Android**, en Flutter | App **web**, en React |
-| Para qué | Usarla en el móvil, en el gimnasio | Abrirla en el ordenador; fue el primer prototipo |
-| Extra que sólo tiene ella | Aviso del descanso con la pantalla apagada | — |
+| | `expo/` | `movil/` | raíz (`src/`) |
+|---|---|---|---|
+| Qué es | App de **Android**, con Expo | La de Android de antes, en Flutter | App **web**, en React |
+| Para qué | La que viene: se actualiza sola | La del enlace de siempre, mientras la nueva está a prueba | Abrirla en el ordenador; fue el primer prototipo |
+| Cómo se trabaja en ella | [expo/README.md](expo/README.md) | Aquí debajo | Aquí debajo |
 
-El catálogo de ejercicios **se escribe una sola vez** (en la web) y se traduce a Dart con un
-generador, para que las dos no puedan acabar diciendo cosas distintas.
+El catálogo de ejercicios **se escribe una sola vez** (en la web). La de Expo lo importa tal cual y
+para la de Flutter se traduce a Dart con un generador, así que no pueden acabar diciendo cosas
+distintas.
 
-## La app de Android
+## La app de Android en Flutter
 
 ### Cómo instalarla en el móvil
 
