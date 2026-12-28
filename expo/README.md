@@ -73,13 +73,14 @@ pruebas/       El recorrido por un Android de verdad.
 
 ### Lo que se prueba en un Android
 
-Antes de publicar nada, GitHub arranca un Android virtual, instala **la aplicación de Flutter
-publicada**, le pone diez semanas de datos, instala ésta encima y la recorre como una persona:
-busca lo que pone en la pantalla y lo toca (`pruebas/emulador.mjs`). Comprueba que no se pierde
-ningún entreno, que el aviso del descanso suena con la aplicación cerrada, que «atrás» cierra lo de
-delante, que una copia sale y vuelve con sus tildes, que se lee con letra grande y en una pantalla
-pequeña, que una versión nueva llega sola y que una versión rota no deja a nadie sin aplicación. Si
-algo de eso falla, no se publica. Las capturas quedan en la ejecución, en **Artifacts**.
+Antes de publicar nada, GitHub arranca dos Android virtuales —uno reciente, el 16, y uno de hace
+años, el 10—, instala **la aplicación de Flutter publicada**, le pone diez semanas de datos,
+instala ésta encima y la recorre como una persona: busca lo que pone en la pantalla y lo toca
+(`pruebas/emulador.mjs`). Comprueba que no se pierde ningún entreno, que un descanso sigue contando
+aunque Android cierre la aplicación y que el aviso suena igual, que «atrás» cierra lo de delante,
+que una copia sale y vuelve con sus tildes, que se lee con letra grande y en una pantalla pequeña,
+que una versión nueva llega sola y que una versión rota no deja a nadie sin aplicación. Si algo de
+eso falla, no se publica. Las capturas quedan en la ejecución, en **Artifacts**.
 
 ### Decisiones que conviene conocer antes de tocar nada
 
