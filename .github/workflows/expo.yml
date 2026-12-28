@@ -1,0 +1,261 @@
+# La aplicación del móvil hecha con Expo: se comprueba, se compila, se prueba en un Android de
+# verdad y se manda a los teléfonos.
+#
+# Llega de dos maneras, y casi siempre es la primera:
+#
+#   · Sola. Pantallas, textos, cálculos y ejercicios viajan como una actualización de Expo: la
+#     aplicación la baja al abrirse y se la pone cuando no molesta. Nadie instala nada.
+#   · Con un instalador nuevo, cuando cambia la parte de Android de debajo: un permiso, un módulo,
+#     el icono. Entonces la aplicación avisa y da el enlace. Está en el Release «expo».
+#
+# Quien decide cuál toca es la «base»: una huella de todo lo que forma la parte de Android. Si es la
+# misma que la del último instalador publicado, basta con la actualización.
+#
+# Para que lleguen solas hace falta el secreto `EXPO_TOKEN`, que da permiso para publicar en una
+# cuenta de Expo. Se crea en https://expo.dev/settings/access-tokens y se guarda en este
+# repositorio, en Settings → Secrets and variables → Actions. Mientras no esté, cada cambio sale
+# sólo como instalador.
+#
+# El Release «expo» va marcado como versión previa a propósito: el enlace fijo de siempre,
+# `releases/latest`, tiene que seguir llevando a la aplicación de Flutter.
+
+name: Aplicación de Expo
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'expo/**'
+      - 'src/motor/**'
+      - 'src/datos/**'
+      - '.github/workflows/expo.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: expo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    outputs:
+      base: ${{ steps.preparar.outputs.base }}
+      sola: ${{ steps.preparar.outputs.sola }}
+      compilar: ${{ steps.decidir.outputs.compilar }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            expo/package-lock.json
+
+      # La aplicación usa el motor y los ejercicios de la web, así que se comprueban las dos.
+      - run: npm ci && npm ci --prefix expo
+      - run: npx tsc -b && npx vitest run
+      - run: npm run comprobar && npm test
+        working-directory: expo
+
+      - name: A qué base de Android corresponde esto
+        id: preparar
+        working-directory: expo
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node publicar/preparar.mjs
+
+      - name: Si hace falta instalador o basta con la actualización
+        id: decidir
+        env:
+          BASE: ${{ steps.preparar.outputs.base }}
+          SOLA: ${{ steps.preparar.outputs.sola }}
+        run: |
+          publicada=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/expo/version.json" | jq -r .base || true)
+          if [ "$SOLA" = si ] && [ "$publicada" = "$BASE" ]; then
+            echo 'compilar=["emulador"]' >> "$GITHUB_OUTPUT"
+            echo 'La base es la del instalador que ya está publicado: basta con la actualización.'
+          else
+            echo 'compilar=["movil", "emulador"]' >> "$GITHUB_OUTPUT"
+            echo "Hace falta un instalador nuevo (publicada: ${publicada:-ninguna})."
+          fi
+
+  compilar:
+    needs: comprobar
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        para: ${{ fromJSON(needs.comprobar.outputs.compilar) }}
+    name: compilar (${{ matrix.para }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # El de la prueba se guarda: si sólo cambia la propia prueba, no hay que esperar a otro igual.
+      - name: Por si ya está compilado
+        id: guardado
+        if: matrix.para == 'emulador'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: salida
+          key: apk-emulador-${{ hashFiles('expo/**', '!expo/pruebas/**', 'src/motor/**', 'src/datos/**') }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: steps.guardado.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: expo/package-lock.json
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5.6.0
+        if: steps.guardado.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: expo/package-lock.json
+
+      - name: Compilar
+        if: steps.guardado.outputs.cache-hit != 'true'
+        env:
+          EXPO_TOKEN: ${{ matrix.para == 'movil' && secrets.EXPO_TOKEN || '' }}
+        # El número crece con cada ejecución y con cada vez que se relanza, y queda por encima de los
+        # de Flutter, que van por el 4001: Android no deja instalar encima uno menor.
+        run: |
+          npm ci --prefix expo
+          expo/publicar/compilar.sh ${{ matrix.para }} $((10000 + GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT)) "$PWD/salida"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.para }}
+          path: salida
+          retention-days: 14
+
+  probar:
+    needs: compilar
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: emulador
+          path: salida
+
+      # La de verdad, la que hay instalada en el móvil: la prueba empieza por ella.
+      - name: Bajar la aplicación de Flutter
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download apk --pattern fitlog.apk --output flutter.apk
+
+      - name: Dejar que el emulador use el procesador de verdad
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Probarla en un Android
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disk-size: 4G
+          disable-animations: false
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: node expo/pruebas/emulador.mjs flutter.apk salida/fitlog-emulador.apk salida/siguiente salida/rota capturas
+
+      - name: Guardar las capturas
+        if: success() || failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: capturas
+          path: capturas
+          retention-days: 14
+
+      # Mientras se pone a punto, también en un borrador de Release, que sólo ve el dueño.
+      - name: Dejar las capturas a mano
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd capturas && zip -q ../capturas.zip *)
+          gh release view capturas >/dev/null 2>&1 || gh release create capturas --draft --title 'Capturas de la prueba' --notes 'Se puede borrar.'
+          gh release upload capturas capturas.zip --clobber
+
+  publicar:
+    needs: [comprobar, probar]
+    # Lo que llega al móvil sale de `main`. Mientras esto esté a prueba, también de la rama en la
+    # que se está haciendo; cuando se junte con `main`, la segunda condición sobra.
+    if: github.ref_name == 'main' || github.ref_name == 'claude/fitness-routine-meal-app-cob758'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bajar el instalador
+        if: contains(needs.comprobar.outputs.compilar, 'movil')
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: movil
+          path: salida
+
+      - name: Publicar el instalador en el Release «expo»
+        if: contains(needs.comprobar.outputs.compilar, 'movil')
+        env:
+          SOLA: ${{ needs.comprobar.outputs.sola }}
+        run: |
+          set -euo pipefail
+          mv salida/fitlog-movil.apk fitlog-expo.apk
+          # La aplicación lee esto para saber si le toca reinstalar. Lo escribe quien compila.
+          mv salida/version.json version.json
+          if [ "$SOLA" = si ]; then
+            como='A partir de aquí las novedades **llegan solas**: la aplicación las baja al abrirla. Sólo habrá que volver a instalar si cambia algo de Android por debajo, y ella misma avisa.'
+          else
+            como='Ésta **todavía no se actualiza sola**: falta el secreto `EXPO_TOKEN`. Cuando esté, saldrá aquí una que sí.'
+          fi
+          cat > notas.md <<TEXTO
+          FitLog hecha con Expo, a prueba. Compilada desde \`${GITHUB_SHA:0:7}\` el $(date -u '+%d/%m/%Y a las %H:%M UTC').
+
+          **[Descargar fitlog-expo.apk](https://github.com/${GITHUB_REPOSITORY}/releases/download/expo/fitlog-expo.apk)** ($(du -m fitlog-expo.apk | cut -f1) MB, para cualquier móvil de los últimos años)
+
+          Se instala encima de la que ya tienes y se trae tus entrenos, tus rutinas y tus ajustes. Antes guarda una copia desde Ajustes: para volver a la anterior hay que desinstalar ésta.
+
+          $como
+          TEXTO
+          if gh release view expo >/dev/null 2>&1; then
+            gh release edit expo --notes-file notas.md --prerelease
+            gh release upload expo fitlog-expo.apk version.json --clobber
+          else
+            gh release create expo fitlog-expo.apk version.json --prerelease --latest=false \
+              --title 'FitLog con Expo, a prueba' --notes-file notas.md --target "$GITHUB_SHA"
+          fi
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: needs.comprobar.outputs.sola == 'si'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: expo/package-lock.json
+
+      - name: Mandar la actualización a los móviles
+        if: needs.comprobar.outputs.sola == 'si'
+        working-directory: expo
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          MENSAJE: ${{ github.event.head_commit.message }}
+        run: |
+          npm ci
+          node publicar/preparar.mjs
+          npx --yes eas-cli@28.5.0 update --channel production --platform android --environment production \
+            --message "$(printf '%s' "${MENSAJE:-Sin mensaje}" | head -1 | cut -c1-120)" --non-interactive

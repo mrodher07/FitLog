@@ -1,0 +1,410 @@
+/**
+ * La aplicación, probada en un Android de verdad: uno virtual, en las máquinas de GitHub.
+ *
+ *   node pruebas/emulador.mjs <flutter.apk> <nueva.apk> <siguiente/> <rota/> <capturas/>
+ *
+ * El navegador sirve para mirar las pantallas, pero hay cosas que sólo existen en un teléfono: que
+ * se instale encima de la aplicación anterior sin perder nada, que el aviso del descanso suene con
+ * la aplicación cerrada, que «atrás» haga lo que uno espera, que una copia salga del móvil y vuelva
+ * a entrar, y que una versión nueva llegue sola. Eso es lo que se mira aquí, tocando la pantalla
+ * como lo haría una persona: se busca lo que pone en ella y se pulsa donde esté.
+ *
+ * Deja una captura de cada paso. Si algo falla sigue con lo demás y al final sale con error: así
+ * una sola pasada dice todo lo que está mal, y no sólo lo primero.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as dormir } from 'node:timers/promises';
+import { datosDeEjemplo } from './datos.mjs';
+import { abrirServidor } from './servidor.mjs';
+
+const [flutter, nueva, siguiente, rota, capturas] = process.argv.slice(2);
+const APP = 'es.fitlog.fitlog';
+mkdirSync(capturas, { recursive: true });
+
+// ─────────────────────────── El teléfono ───────────────────────────
+
+const adb = (...orden) => execFileSync('adb', orden, { maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (orden) => adb('shell', orden).toString().trim();
+const ATRAS = 4;
+const INICIO = 3;
+const tecla = async (codigo) => {
+  shell(`input keyevent ${codigo}`);
+  await dormir(900);
+};
+
+let cuantas = 0;
+function foto(nombre) {
+  writeFileSync(join(capturas, `${String(++cuantas).padStart(2, '0')}-${nombre}.png`), adb('exec-out', 'screencap', '-p'));
+}
+
+const exigir = (condicion, siNo) => {
+  if (!condicion) throw new Error(siNo);
+};
+
+const limpiar = (t) =>
+  t.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+/** Lo que hay en la pantalla: cada cosa con lo que pone y dónde está. */
+function mirar() {
+  /* El volcado espera a que la pantalla se quede quieta, y con algo moviéndose a veces se rinde. */
+  for (let intento = 0; intento < 5; intento++) {
+    const xml = shell('rm -f /sdcard/pantalla.xml; uiautomator dump /sdcard/pantalla.xml >/dev/null 2>&1; cat /sdcard/pantalla.xml 2>/dev/null || true');
+    if (!xml.includes('<hierarchy')) continue;
+    return [...xml.matchAll(/<node ([^>]*?)\/?>/g)].flatMap(([, atributos]) => {
+      const dato = (nombre) => limpiar(new RegExp(`(?:^| )${nombre}="([^"]*)"`).exec(atributos)?.[1] ?? '');
+      const [x1, y1, x2, y2] = (dato('bounds').match(/-?\d+/g) ?? [0, 0, 0, 0]).map(Number);
+      if (x2 <= x1 || y2 <= y1) return [];
+      return [{ texto: dato('text'), dice: dato('content-desc'), clase: dato('class'), x: (x1 + x2) / 2, y: (y1 + y2) / 2, x1, y1, x2, y2 }];
+    });
+  }
+  throw new Error('La pantalla no se queda quieta y no se puede leer');
+}
+
+const casa = (nodo, que) =>
+  typeof que === 'string' ? nodo.texto === que || nodo.dice === que : (nodo.texto !== '' && que.test(nodo.texto)) || (nodo.dice !== '' && que.test(nodo.dice));
+const aLaVista = () => mirar().flatMap((n) => [n.texto, n.dice]).filter(Boolean);
+
+/** Espera a que algo aparezca y lo devuelve. */
+async function esperar(que, tope = 15_000) {
+  const hasta = Date.now() + tope;
+  for (;;) {
+    const nodo = mirar().find((n) => casa(n, que));
+    if (nodo) return nodo;
+    if (Date.now() > hasta) throw new Error(`No aparece ${que}. Hay: ${aLaVista().join(' | ').slice(0, 600)}`);
+    await dormir(300);
+  }
+}
+
+async function tocar(que, tope) {
+  const { x, y } = await esperar(que, tope);
+  shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+  await dormir(900);
+}
+
+/** Toca la casilla de texto que haya y escribe en ella. Sin tildes: `input text` no sabe. */
+async function escribir(texto) {
+  const casilla = mirar().find((n) => n.clase === 'android.widget.EditText');
+  exigir(casilla, `No hay dónde escribir «${texto}»`);
+  shell(`input tap ${Math.round(casilla.x)} ${Math.round(casilla.y)}`);
+  await dormir(1200);
+  shell(`input text ${texto}`);
+  await dormir(1500);
+}
+
+/** Baja por la pantalla hasta que algo quede a la vista, y lo toca. */
+async function buscarYTocar(que) {
+  const [ancho, alto] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
+  for (let i = 0; i < 8; i++) {
+    const nodo = mirar().find((n) => casa(n, que));
+    /* Si está pegado al borde de abajo puede estar tapado a medias: se sube un poco más. */
+    if (nodo && nodo.y < alto * 0.9) return tocar(que);
+    shell(`input swipe ${ancho / 2} ${Math.round(alto * 0.7)} ${ancho / 2} ${Math.round(alto * 0.35)} 400`);
+    await dormir(700);
+  }
+  throw new Error(`No encuentro ${que} bajando por la pantalla`);
+}
+
+async function abrir() {
+  shell(`am force-stop ${APP}`);
+  return Number(/TotalTime: (\d+)/.exec(shell(`am start -W -n ${APP}/.MainActivity`))?.[1]);
+}
+const delante = () => /(?:topResumedActivity|mResumedActivity).*? (\S+)\/\S+/.exec(shell('dumpsys activity activities'))?.[1] ?? '';
+
+/** Los entrenos que hay guardados ahora mismo en el teléfono, leídos del archivo. */
+const guardados = () => JSON.parse(shell(`cat /data/data/${APP}/files/fitlog/entrenos.json 2>/dev/null || echo '[]'`));
+
+/** Termina el entreno que haya abierto en pantalla. */
+async function terminarEntreno() {
+  await tocar('Terminar');
+  foto('terminar');
+  /* Hay dos: el de arriba, que abre la pregunta, y el de la hoja, que es el de más abajo. */
+  const { x, y } = mirar().filter((n) => casa(n, 'Terminar')).sort((a, b) => b.y - a.y)[0];
+  shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+  await esperar('Entreno hecho');
+  await dormir(1200);
+  foto('hecho');
+  await tocar('Listo');
+  await dormir(1500);
+}
+
+// ─────────────────────────── Los pasos ───────────────────────────
+
+const fallos = [];
+async function paso(nombre, hacer) {
+  const empezado = Date.now();
+  try {
+    const nota = await hacer();
+    console.log(`✓ ${nombre} (${((Date.now() - empezado) / 1000).toFixed(0)} s)${nota ? `: ${nota}` : ''}`);
+  } catch (e) {
+    fallos.push(nombre);
+    console.log(`✗ ${nombre}: ${e.message.slice(0, 1200)}`);
+    foto(`FALLA-${nombre.toLowerCase().replace(/[^a-záéíóúñ0-9]+/g, '-').slice(0, 40)}`);
+  }
+}
+
+const datos = datosDeEjemplo();
+const N = datos.entrenos.length;
+const servidor = abrirServidor(8099);
+
+adb('root');
+await dormir(3000);
+adb('wait-for-device');
+/* Que salga el teclado en pantalla aunque el ordenador tenga uno: es lo que tapa cosas. */
+shell('settings put secure show_ime_with_hard_keyboard 1');
+shell('settings put secure immersive_mode_confirmations confirmed');
+/* Sin la ventana de «la aplicación no responde»: taparía lo que hay que ver después de un fallo. */
+shell('settings put global hide_error_dialogs 1');
+console.log(`Android ${shell('getprop ro.build.version.release')}, ${shell('wm size')}, ${shell('wm density')}`);
+
+await paso('La aplicación de Flutter, con datos', async () => {
+  adb('install', '-r', flutter);
+  await abrir();
+  await dormir(8000);
+  shell(`am force-stop ${APP}`);
+  const carpeta = mkdtempSync(join(tmpdir(), 'datos-'));
+  const destino = `/data/data/${APP}/app_flutter`;
+  shell(`mkdir -p ${destino}`);
+  for (const [nombre, contenido] of Object.entries(datos)) {
+    writeFileSync(join(carpeta, `${nombre}.json`), JSON.stringify(contenido));
+    adb('push', join(carpeta, `${nombre}.json`), `${destino}/${nombre}.json`);
+  }
+  const suya = shell(`stat -c %u:%g /data/data/${APP}`);
+  shell(`chown -R ${suya} ${destino} && restorecon -R ${destino}`);
+  await abrir();
+  await dormir(7000);
+  foto('flutter');
+  return shell(`dumpsys package ${APP} | grep -m1 versionCode`);
+});
+
+await paso('Se instala encima y se trae los entrenos', async () => {
+  exigir(adb('install', '-r', nueva).toString().includes('Success'), 'No se deja instalar encima');
+  const tarda = await abrir();
+  const { texto } = await esperar(/^He traído \d+ entrenos/, 40_000);
+  foto('recien-instalada');
+  exigir(texto.includes(`${N} entrenos`), `Había ${N} entrenos y dice: ${texto}`);
+  await dormir(1500);
+  exigir(guardados().length === N, `En el archivo hay ${guardados().length} entrenos, y eran ${N}`);
+  await tocar('Vale');
+  foto('semana');
+  return `${N} entrenos, abre en ${tarda} ms`;
+});
+
+let descansoHasta = 0;
+await paso('Empezar un entreno y hacer una serie', async () => {
+  await tocar(/^Empezar pecho y tríceps$/i);
+  await esperar('Serie 1 hecha');
+  foto('entreno');
+  descansoHasta = Date.now() + 30_000;
+  await tocar('Serie 1 hecha');
+  const permiso = mirar().find((n) => casa(n, /^(Allow|Permitir)$/));
+  if (permiso) {
+    foto('permiso');
+    await tocar(/^(Allow|Permitir)$/);
+  }
+  await tocar('15 segundos más');
+  await tocar('15 segundos más');
+  descansoHasta += 30_000;
+  foto('descanso');
+  return permiso ? 'con permiso para avisar' : 'sin preguntar por los avisos';
+});
+
+await paso('El aviso suena con la aplicación cerrada', async () => {
+  await tecla(INICIO);
+  await dormir(3000);
+  shell(`am kill ${APP}`);
+  await dormir(1000);
+  const viva = shell(`pidof ${APP} || true`);
+  while (Date.now() < descansoHasta + 30_000) {
+    if (shell('dumpsys notification --noredact').includes('Descanso terminado')) break;
+    await dormir(1000);
+  }
+  const retraso = ((Date.now() - descansoHasta) / 1000).toFixed(0);
+  exigir(shell('dumpsys notification --noredact').includes('Descanso terminado'), 'No ha llegado ningún aviso');
+  shell('cmd statusbar expand-notifications');
+  await dormir(1500);
+  foto('aviso');
+  await tocar('Descanso terminado');
+  await dormir(4000);
+  foto('vuelve-del-aviso');
+  exigir(delante() === APP, `Al tocar el aviso se abre ${delante()}`);
+  return `${viva ? 'seguía viva' : 'cerrada del todo'}, con ${retraso} s de retraso`;
+});
+
+await paso('El entreno sigue donde estaba', async () => {
+  const enCurso = guardados().find((e) => e.fin === null);
+  exigir(enCurso, 'No hay ningún entreno a medias guardado');
+  exigir(enCurso.ejercicios[0].series[0].hecha === true, 'La serie que se hizo no está');
+  await abrir();
+  await esperar(/en marcha\. Volver al entreno/);
+  foto('en-marcha');
+  await tocar(/en marcha\. Volver al entreno/);
+  await esperar('Serie 2 hecha');
+});
+
+await paso('«Atrás» cierra lo de delante y nada más', async () => {
+  await tocar(/^Serie 2, /);
+  await esperar('Qué tipo de serie es');
+  await tecla(ATRAS);
+  exigir(!aLaVista().includes('Qué tipo de serie es'), 'La hoja sigue abierta');
+  await esperar('Serie 2 hecha');
+  await tecla(ATRAS);
+  await esperar(/en marcha\. Volver al entreno/);
+  await tocar('Progreso');
+  await tecla(ATRAS);
+  await esperar('Esta semana');
+  await tecla(ATRAS);
+  await dormir(1000);
+  exigir(delante() !== APP, 'En la primera pantalla, «atrás» no sale de la aplicación');
+});
+
+await paso('Apuntar otro peso y terminar', async () => {
+  await abrir();
+  await tocar(/en marcha\. Volver al entreno/);
+  await tocar(/kilos\. Tocar para escribirlo$/);
+  for (const t of ['8', '2', 'Coma', '5']) await tocar(t);
+  foto('teclado-numerico');
+  await tocar('Listo');
+  await tocar('Serie 2 hecha');
+  await tocar('Ver el entreno mientras descansas');
+  foto('descanso-pequeno');
+  await terminarEntreno();
+  const hechos = guardados();
+  exigir(hechos.length === N + 1 && hechos.every((e) => e.fin), `Tendría que haber ${N + 1} entrenos terminados y hay ${hechos.filter((e) => e.fin).length}`);
+  const pesos = hechos[0].ejercicios[0].series.filter((s) => s.hecha).map((s) => s.peso);
+  exigir(pesos[1] === 82.5, `La segunda serie se ha guardado con ${pesos[1]} kg`);
+  return `series de ${pesos.join(' y ')} kg`;
+});
+
+await paso('El teclado no tapa lo que se escribe', async () => {
+  await tocar('Ejercicios');
+  await escribir('cinta');
+  foto('buscar');
+  await tecla(ATRAS);
+  await tocar('Crear un ejercicio');
+  await escribir('Prueba');
+  foto('crear-con-teclado');
+  const teclado = shell('dumpsys input_method').includes('mInputShown=true');
+  exigir(teclado, 'No ha salido el teclado, así que esto no prueba nada');
+  await esperar('Crear');
+  await tecla(ATRAS);
+  await tecla(ATRAS);
+});
+
+let copia = '';
+await paso('Una copia sale del móvil', async () => {
+  await abrir();
+  await tocar('Ajustes', 20_000);
+  await buscarYTocar('Guardar una copia');
+  await dormir(3000);
+  foto('guardar-como');
+  await tocar(/^(save|guardar)$/i);
+  await dormir(2500);
+  foto('copia-guardada');
+  copia = shell("find /sdcard/ -name 'fitlog-*.json' 2>/dev/null | head -1");
+  exigir(copia, 'No aparece el archivo');
+  const dentro = JSON.parse(adb('exec-out', 'cat', copia).toString());
+  exigir(dentro.entrenos.length === N + 1, `La copia trae ${dentro.entrenos.length} entrenos`);
+  exigir(dentro.entrenos[0].nombre.includes('tríceps'), `Se han estropeado las tildes: ${dentro.entrenos[0].nombre}`);
+  await esperar(/Última copia: hoy|Última copia: ahora/);
+  return copia;
+});
+
+await paso('Borrarlo todo y recuperarlo de la copia', async () => {
+  await buscarYTocar('Empezar de cero');
+  await tocar('Borrarlo todo');
+  await dormir(1500);
+  exigir(guardados().length === 0, 'No se ha borrado');
+  await abrir();
+  await dormir(2500);
+  foto('vacia');
+  await tocar('Ajustes', 20_000);
+  await buscarYTocar('Restaurar una copia');
+  await dormir(3000);
+  foto('elegir-copia');
+  await tocar(/^fitlog-.*json$/);
+  await tocar('Restaurar', 10_000);
+  await dormir(1500);
+  foto('restaurada');
+  exigir(guardados().length === N + 1, `Han vuelto ${guardados().length} entrenos de ${N + 1}`);
+  return `${guardados().length} entrenos`;
+});
+
+await paso('Letra grande', async () => {
+  shell('settings put system font_scale 1.3');
+  await abrir();
+  await dormir(3000);
+  foto('letra-grande-semana');
+  await tocar(/^Empezar /);
+  await dormir(1500);
+  foto('letra-grande-entreno');
+  await tocar(/^Serie 1 hecha$/);
+  foto('letra-grande-descanso');
+  await tocar('Empezar ya');
+  shell('settings put system font_scale 1.0');
+});
+
+await paso('Pantalla pequeña', async () => {
+  shell('wm size 1080x1920; wm density 480');
+  await dormir(2000);
+  await abrir();
+  await dormir(3000);
+  foto('pequena-semana');
+  await tocar(/en marcha\. Volver al entreno/);
+  await dormir(1000);
+  foto('pequena-entreno');
+  await tocar(/^Serie \d hecha$/);
+  foto('pequena-descanso');
+  await tocar('Empezar ya');
+  await terminarEntreno();
+  shell('wm size reset; wm density reset');
+  await dormir(2000);
+});
+
+/* Hasta aquí no tendría que haber salido ningún error. A partir de aquí se provoca uno. */
+const registro = shell(`logcat -d -v time '*:W' | grep -E 'ReactNativeJS|AndroidRuntime|FATAL|expo' | tail -80 || true`);
+writeFileSync(join(capturas, 'registro.txt'), registro);
+await paso('Sin errores por el camino', async () => {
+  const graves = registro.split('\n').filter((l) => /FATAL EXCEPTION|E\/ReactNativeJS/.test(l));
+  exigir(graves.length === 0, graves.slice(0, 8).join('\n'));
+});
+
+await paso('Una versión nueva llega sola', async () => {
+  servidor.publicar(siguiente);
+  await abrir();
+  await esperar('Hay una versión nueva', 60_000);
+  foto('version-nueva');
+  await tocar('Ponerla');
+  await esperar('Semana nueva', 30_000);
+  foto('version-puesta');
+  exigir(guardados().length === N + 2, `Tras cambiar de versión hay ${guardados().length} entrenos y eran ${N + 2}`);
+  await abrir();
+  await esperar('Semana nueva', 30_000);
+  return 'y al volver a abrirla sigue puesta';
+});
+
+await paso('Una versión rota no deja sin aplicación', async () => {
+  servidor.publicar(rota);
+  await abrir();
+  await esperar('Hay una versión nueva', 60_000);
+  await tocar('Ponerla');
+  await dormir(6000);
+  foto('version-rota');
+  for (let intento = 1; intento <= 3; intento++) {
+    await abrir();
+    await dormir(5000);
+    if (aLaVista().includes('Semana nueva')) {
+      foto('recuperada');
+      exigir(guardados().length === N + 2, 'Se han perdido entrenos');
+      return `vuelve a la anterior al abrirla por ${intento}ª vez`;
+    }
+  }
+  throw new Error(`No se recupera. Hay: ${aLaVista().join(' | ').slice(0, 400)}`);
+});
+
+servidor.cerrar();
+console.log(fallos.length ? `\nHan fallado ${fallos.length}: ${fallos.join(', ')}` : '\nTodo bien.');
+process.exit(fallos.length ? 1 : 0);
