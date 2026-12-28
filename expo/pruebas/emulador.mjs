@@ -179,6 +179,14 @@ async function aCiegas(parte, y) {
 
 const FRANJA = /en marcha\. Volver al entreno/;
 
+/** La abre por la portada. Con un entreno a medias se abre por él, y hay que salir. */
+async function abrirPorLaPortada() {
+  await abrir();
+  if (!guardados().some((e) => e.fin === null)) return;
+  await esperar('Terminar', 20_000);
+  await tecla(ATRAS);
+}
+
 /** Dónde está la barra de abajo de la primera pantalla. Se mira al principio. */
 let barra = { y1: 0, y2: 0 };
 
@@ -341,17 +349,14 @@ async function permitir(nombre) {
   return true;
 }
 
-/** La franja del entreno en marcha y los botones del descanso: dónde están, leído cuando se podía. */
-let franja;
+/** A qué altura están los botones del descanso. Se lee antes de que empiece. */
 let botones = 0;
 await paso('Empezar un entreno y hacer una serie', async () => {
   await tocar(/^Empezar pecho y tríceps$/i);
   await esperar('Serie 1 hecha');
   foto('entreno');
   await tecla(ATRAS);
-  franja = await esperar(FRANJA);
-  franja.color = colores(5, franja.y, franja.y)[0];
-  await tocarEn(franja);
+  await tocar(FRANJA);
   botones = (await esperar('Serie 1 hecha')).y;
   writeFileSync(join(capturas, 'vistas.txt'), adb('shell', 'dumpsys activity top'));
   exigirTapado();
@@ -378,12 +383,17 @@ await paso('Si Android la cierra en pleno descanso, al volver sigue contando', a
   exigir(fin > Date.now(), 'No hay ningún descanso con el que probar');
   const cerrada = await cerrarPorMemoria();
   shell(`am start -W -n ${APP}/.MainActivity`);
-  await hasta(() => colores(5, franja.y, franja.y)[0] === franja.color, 'No sale la franja del entreno en marcha');
+  await dormir(2500);
   foto('vuelve-en-pleno-descanso');
-  /* Que esté en el archivo no quiere decir que la aplicación se acuerde. Se entra y se alarga. */
-  await tocarEn(franja);
-  await aCiegas(MAS_15, botones);
-  await hasta(() => descanso()?.fin === fin + 15_000, 'El descanso se ha perdido');
+  /* Que esté en el archivo no quiere decir que la aplicación se acuerde: hay que verla alargarlo. No
+     se sabe cuándo ha terminado de abrirse, así que se toca hasta que hace caso. */
+  for (let i = 0; descanso()?.fin === fin; i++) {
+    exigir(i < 12, 'No se vuelve al descanso que estaba en marcha');
+    await aCiegas(MAS_15, botones);
+    await dormir(600);
+  }
+  const alargado = descanso()?.fin - fin;
+  exigir(alargado > 0 && alargado % 15_000 === 0, 'El descanso se ha perdido');
   return cerrada ? undefined : 'aunque Android no la ha llegado a cerrar';
 });
 
@@ -391,17 +401,18 @@ await paso('El aviso suena con la aplicación cerrada', async () => {
   const fin = descanso()?.fin;
   exigir(fin > Date.now(), 'No hay ningún descanso con el que probar');
   const cerrada = await cerrarPorMemoria();
-  const haSonado = () => shell('dumpsys notification --noredact').includes('Descanso terminado');
-  await hasta(haSonado, 'No ha llegado ningún aviso', fin - Date.now() + 30_000);
+  const avisos = () => shell('dumpsys notification --noredact');
+  await hasta(() => avisos().includes('Descanso terminado'), 'No ha llegado ningún aviso', fin - Date.now() + 30_000);
   const retraso = (Date.now() - fin) / 1000;
   exigir(retraso > -2, `Ha sonado ${-retraso} s antes de tiempo`);
+  exigir(avisos().includes('Serie 2 de 3: 80 kg × 8'), 'El aviso no dice qué toca');
   shell('cmd statusbar expand-notifications');
   await dormir(1500);
   foto('aviso');
   await tocar('Descanso terminado');
-  await dormir(4000);
+  /* Derecho a la serie que toca, y no a la portada. */
+  await esperar('Serie 2 hecha', 20_000);
   foto('vuelve-del-aviso');
-  exigir(delante() === APP, `Al tocar el aviso se abre ${delante()}`);
   return `${cerrada ? 'cerrada del todo' : 'seguía viva'}, con ${retraso.toFixed(0)} s de retraso`;
 });
 
@@ -410,13 +421,11 @@ await paso('El entreno sigue donde estaba', async () => {
   exigir(enCurso, 'No hay ningún entreno a medias guardado');
   exigir(enCurso.ejercicios[0].series[0].hecha === true, 'La serie que se hizo no está');
   await abrir();
-  await tocar(FRANJA);
   await esperar('Serie 2 hecha');
 });
 
 await paso('«Atrás» cierra lo de delante y nada más', async () => {
   await abrir();
-  await tocar(FRANJA);
   await tocar(/^Serie 2, /);
   await esperar('Qué tipo de serie es');
   await tecla(ATRAS);
@@ -435,7 +444,6 @@ await paso('«Atrás» cierra lo de delante y nada más', async () => {
 await paso('Apuntar otro peso y terminar', async () => {
   const habia = guardados().length;
   await abrir();
-  await tocar(FRANJA);
   await tocar(/kilos\. Tocar para escribirlo$/);
   for (const t of ['8', '2', 'Coma', '5']) await tocar(t);
   foto('teclado-numerico');
@@ -458,7 +466,7 @@ await paso('Apuntar otro peso y terminar', async () => {
 });
 
 await paso('El teclado no tapa lo que se escribe', async () => {
-  await abrir();
+  await abrirPorLaPortada();
   await tocar('Ejercicios');
   await escribir('cinta');
   foto('buscar');
@@ -481,7 +489,7 @@ await paso('El teclado no tapa lo que se escribe', async () => {
 let copia = '';
 await paso('Una copia sale del móvil', async () => {
   const habia = guardados().length;
-  await abrir();
+  await abrirPorLaPortada();
   await tocar('Ajustes', 20_000);
   await buscarYTocar('Guardar una copia');
   await dormir(3000);
@@ -502,14 +510,14 @@ await paso('Una copia sale del móvil', async () => {
 
 await paso('Borrarlo todo y recuperarlo de la copia', async () => {
   const habia = guardados().length;
-  await abrir();
+  await abrirPorLaPortada();
   await tocar('Ajustes', 20_000);
   await buscarYTocar('Empezar de cero');
   await tocar('Borrarlo todo');
   await hasta(() => guardados().length === 0, 'No se ha borrado');
   await dormir(1000);
   exigir(shell(`ls /data/data/${APP}/app_flutter | grep -c json || true`) === '0', 'Quedan archivos de la aplicación anterior');
-  await abrir();
+  await abrirPorLaPortada();
   await dormir(2500);
   foto('vacia');
   await tocar('Ajustes', 20_000);
@@ -525,7 +533,7 @@ await paso('Borrarlo todo y recuperarlo de la copia', async () => {
 
 /** Un entreno corto de principio a fin, con una captura de lo que se puede quedar sin sitio. */
 async function entrenoCorto(como) {
-  await abrir();
+  await abrirPorLaPortada();
   await esperar('Esta semana', 20_000);
   foto(`${como}-semana`);
   await tocar(/^Empezar /);
@@ -563,7 +571,7 @@ await paso('Mover un ejercicio con el teclado abierto no mezcla lo escrito', asy
   const primerDia = () => guardado('rutinas', [])[0]?.dias[0].ejercicios ?? [];
   const [banca, otro] = primerDia();
   exigir(otro, 'No hay ninguna rutina guardada');
-  await abrir();
+  await abrirPorLaPortada();
   await tocar('Rutinas');
   await tocar(/^Empuje, tirón y pierna/);
   await tocar(/^Press de banca con barra/);
@@ -592,7 +600,7 @@ await paso('Sin errores por el camino', async () => {
  * dos—, desde Ajustes, donde sigue estando. Devuelve por dónde ha sido.
  */
 async function ponerLaNueva(nombre) {
-  await abrir();
+  await abrirPorLaPortada();
   try {
     await esperar('Hay una versión nueva', 40_000);
     foto(nombre);
@@ -610,7 +618,7 @@ await paso('Una versión nueva llega sola', async () => {
   if (API === 29) {
     /* La aplicación de Flutter no usaba internet y ésta sí. Android 10 no se entera del permiso
        nuevo hasta que se reinicia el móvil, y la aplicación tiene que decirlo. */
-    await abrir();
+    await abrirPorLaPortada();
     await tocar('Ajustes', 20_000);
     await buscarYTocar('Buscar actualización');
     await esperar(/reinicia el móvil una vez/, 20_000);
@@ -622,7 +630,7 @@ await paso('Una versión nueva llega sola', async () => {
   await esperar('Semana nueva', 30_000);
   foto('version-puesta');
   exigir(guardados().length === habia, `Tras cambiar de versión hay ${guardados().length} entrenos y eran ${habia}`);
-  await abrir();
+  await abrirPorLaPortada();
   await esperar('Semana nueva', 30_000);
   return `puesta ${desde}, y al volver a abrirla ahí sigue`;
 });
@@ -634,7 +642,7 @@ await paso('Una versión rota no deja sin aplicación', async () => {
   await dormir(6000);
   foto('version-rota');
   for (let intento = 1; intento <= 3; intento++) {
-    await abrir();
+    await abrirPorLaPortada();
     await dormir(5000);
     if (aLaVista().includes('Semana nueva')) {
       foto('recuperada');

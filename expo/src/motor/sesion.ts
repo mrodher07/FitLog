@@ -22,6 +22,18 @@ import { entrenoVacio, type DiaDeRutina, type Rutina } from '@comun/motor/rutina
 /** Cuántas series se ponen al añadir un ejercicio que no viene de ninguna rutina. */
 export const SERIES_DE_SERIE = 3;
 
+/** Lo que puede llevar un entreno sin tocarse para dar por hecho que se sigue con él. */
+const SIGUE_CON_EL = 2 * 60 * 60_000;
+
+/**
+ * Si al abrir la aplicación hay que ir derecho al entreno. Android puede cerrarla en pleno descanso,
+ * y quien vuelve quiere seguir donde estaba, no buscarlo desde la portada. Si lleva horas sin
+ * tocarse es que se olvidó terminarlo: entonces se abre por donde siempre, con su tira abajo.
+ */
+export function sigueEntrenando(enCurso: Pick<Entreno, 'actualizadoEn'> | null, ahora = Date.now()): boolean {
+  return enCurso !== null && ahora - Date.parse(enCurso.actualizadoEn) < SIGUE_CON_EL;
+}
+
 /**
  * Un entreno nuevo, suelto o sacado de un día de una rutina.
  *

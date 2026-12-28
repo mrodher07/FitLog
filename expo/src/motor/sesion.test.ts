@@ -16,6 +16,7 @@ import {
   serieEnFrase,
   seriePendiente,
   siguienteLinea,
+  sigueEntrenando,
   tocaDescansar,
 } from './sesion';
 
@@ -177,5 +178,22 @@ describe('las series', () => {
   it('siempre queda al menos una', () => {
     const l = linea([s()]);
     expect(quitarSerie(l, 0)).toBe(l);
+  });
+});
+
+describe('al volver a abrir la aplicación', () => {
+  const ahora = Date.parse('2026-12-28T19:00:00Z');
+  const tocado = (cuando: string) => ({ actualizadoEn: cuando });
+
+  it('se vuelve derecho al entreno que se está haciendo', () => {
+    expect(sigueEntrenando(tocado('2026-12-28T18:57:00Z'), ahora)).toBe(true);
+    /* Una hora de cinta es una hora sin tocar el móvil. */
+    expect(sigueEntrenando(tocado('2026-12-28T17:45:00Z'), ahora)).toBe(true);
+  });
+
+  it('pero no al que se quedó sin terminar, ni si no hay ninguno', () => {
+    expect(sigueEntrenando(tocado('2026-12-27T20:00:00Z'), ahora)).toBe(false);
+    expect(sigueEntrenando(tocado('cualquier cosa'), ahora)).toBe(false);
+    expect(sigueEntrenando(null, ahora)).toBe(false);
   });
 });

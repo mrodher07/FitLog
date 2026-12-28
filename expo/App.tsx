@@ -4,7 +4,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { setBackgroundColorAsync } from 'expo-system-ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Appearance, AppState, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CLARO, OSCURO } from '@/diseno/colores';
@@ -14,9 +14,11 @@ import { Texto } from '@/diseno/texto';
 import { useAvisoDeDescanso } from '@/estado/avisoDeDescanso';
 import { estado, useFoto } from '@/estado/usar';
 import { ContextoDeVersion } from '@/estado/version';
+import { sigueEntrenando } from '@/motor/sesion';
 import { Capas, useSitio } from '@/navegacion/Capas';
 import { Ejercicios } from '@/pantallas/ejercicios/Ejercicios';
 import { Entrenar } from '@/pantallas/Entrenar';
+import { abrirEntreno } from '@/pantallas/entreno/Entreno';
 import { ALTO_DE_MARCHA, ALTO_DE_NAV, Nav } from '@/pantallas/Nav';
 import { Abajo } from '@/pantallas/Pantalla';
 import { Progreso } from '@/pantallas/progreso/Progreso';
@@ -90,6 +92,9 @@ function Dentro() {
   useAvisoDeDescanso();
   /* Con el día nuevo se pinta todo otra vez: lo que era de «hoy» pasa a ser de «ayer». */
   useHoy();
+  useLayoutEffect(() => {
+    if (sigueEntrenando(estado.leer().enCurso)) abrirEntreno();
+  }, []);
 
   const { estado: como, aplicar } = version;
   useEffect(() => {
